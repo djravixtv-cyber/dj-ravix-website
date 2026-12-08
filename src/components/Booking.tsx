@@ -43,7 +43,23 @@ ${form.message}
       ]);
 
       if (error) throw error;
+    } catch (error) {
+      console.error(error);
+      alert("Failed to send booking request.");
+      return;
+    }
 
+    setForm({
+      name: "",
+      email: "",
+      phone: "",
+      eventType: "",
+      location: "",
+      date: "",
+      message: "",
+    });
+
+    try {
       await emailjs.send(
         "service_ejzkjwj",
         "template_fikdgye",
@@ -60,19 +76,20 @@ ${form.message}
       );
 
       alert("Booking request sent successfully!");
-
-      setForm({
-        name: "",
-        email: "",
-        phone: "",
-        eventType: "",
-        location: "",
-        date: "",
-        message: "",
+    } catch (emailError) {
+      const emailStatus =
+        typeof emailError === "object" &&
+        emailError !== null &&
+        "status" in emailError &&
+        typeof emailError.status === "number"
+          ? emailError.status
+          : undefined;
+      console.error("Email notification failed after the booking was received.", {
+        status: emailStatus,
       });
-    } catch (error) {
-      console.error(error);
-      alert("Failed to send booking request.");
+      alert(
+        "Your booking request was received, but its email notification could not be sent. Please do not submit it again.",
+      );
     }
   };
 

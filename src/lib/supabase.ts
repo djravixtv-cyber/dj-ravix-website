@@ -1,4 +1,3 @@
-// @ts-ignore: Supabase package may not have type declarations available in this environment
 import { createClient } from "@supabase/supabase-js";
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;

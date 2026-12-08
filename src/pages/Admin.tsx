@@ -1,25 +1,51 @@
-import { useEffect, useState } from "react";
-import { supabase } from "../lib/supabase";
+import { useCallback, useEffect, useState } from "react";
+import { useAuth } from "../auth/AuthContext";
+import {
+  getAdminDashboardStats,
+  type AdminDashboardStats,
+} from "../lib/djangoAuth";
+import AdminMixManagement from "../components/AdminMixManagement";
+import AdminBookingsManagement from "../components/AdminBookingsManagement";
 
 export default function Admin() {
-  const [bookings, setBookings] = useState<any[]>([]);
+  const [websiteBookingCount, setWebsiteBookingCount] = useState<number | null>(
+    null,
+  );
+  const [dashboardStats, setDashboardStats] =
+    useState<AdminDashboardStats | null>(null);
+  const [isLoadingStats, setIsLoadingStats] = useState(true);
+  const [statsError, setStatsError] = useState<string | null>(null);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const { logout } = useAuth();
 
-  useEffect(() => {
-    fetchBookings();
+  const handleWebsiteBookingCountChange = useCallback(
+    (count: number | null) => setWebsiteBookingCount(count),
+    [],
+  );
+
+  const fetchDashboardStats = useCallback(async () => {
+    setIsLoadingStats(true);
+    setStatsError(null);
+    try {
+      setDashboardStats(await getAdminDashboardStats());
+    } catch (error) {
+      setStatsError(
+        error instanceof Error
+          ? error.message
+          : "Could not load dashboard statistics.",
+      );
+    } finally {
+      setIsLoadingStats(false);
+    }
   }, []);
 
-  async function fetchBookings() {
-    const { data, error } = await supabase
-      .from("bookings")
-      .select("*")
-      .order("created_at", { ascending: false });
+  useEffect(() => {
+    void Promise.resolve().then(fetchDashboardStats);
+  }, [fetchDashboardStats]);
 
-    if (error) {
-      console.error(error);
-      return;
-    }
-
-    setBookings(data || []);
+  async function handleLogout() {
+    setIsLoggingOut(true);
+    await logout();
   }
 
   return (
@@ -31,6 +57,24 @@ export default function Admin() {
         padding: "40px",
       }}
     >
+      <div style={{ display: "flex", justifyContent: "flex-end" }}>
+        <button
+          type="button"
+          onClick={handleLogout}
+          disabled={isLoggingOut}
+          style={{
+            padding: "10px 16px",
+            background: "#0f172a",
+            color: "#00ffff",
+            border: "1px solid #00ffff",
+            borderRadius: "8px",
+            cursor: isLoggingOut ? "wait" : "pointer",
+          }}
+        >
+          {isLoggingOut ? "Signing out…" : "Log out"}
+        </button>
+      </div>
+
       <h1
         style={{
           color: "#00ffff",
@@ -41,6 +85,36 @@ export default function Admin() {
         DJ Ravix Admin Dashboard
       </h1>
 
+      {isLoadingStats && (
+        <p role="status" style={{ textAlign: "center", marginBottom: "20px" }}>
+          Loading dashboard statistics…
+        </p>
+      )}
+      {statsError && (
+        <div
+          role="alert"
+          style={{ textAlign: "center", marginBottom: "20px", color: "#fca5a5" }}
+        >
+          <p>Could not load dashboard statistics: {statsError}</p>
+          <button
+            type="button"
+            onClick={() => void fetchDashboardStats()}
+            disabled={isLoadingStats}
+            style={{
+              marginTop: "10px",
+              padding: "8px 14px",
+              background: "#0f172a",
+              color: "#00ffff",
+              border: "1px solid #00ffff",
+              borderRadius: "8px",
+              cursor: isLoadingStats ? "wait" : "pointer",
+            }}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       <div
         style={{
           display: "grid",
@@ -50,22 +124,70 @@ export default function Admin() {
       >
         <div className="admin-card">
           <h2>Total Mixes</h2>
-          <h3>12</h3>
+          <h3>{dashboardStats?.mixes.total ?? "—"}</h3>
+          <p>
+            Published: {dashboardStats?.mixes.published ?? "—"} · Drafts:{" "}
+            {dashboardStats?.mixes.drafts ?? "—"}
+          </p>
         </div>
 
         <div className="admin-card">
-          <h2>Bookings</h2>
-          <h3>{bookings.length}</h3>
+          <h2>Website Bookings</h2>
+          <h3>{websiteBookingCount ?? "—"}</h3>
         </div>
 
         <div className="admin-card">
-          <h2>Visitors</h2>
-          <h3>Analytics</h3>
+          <h2>Unique Visitors</h2>
+          <h3>{dashboardStats?.traffic.unique_visitors ?? "—"}</h3>
+          <p>
+            Page views: {dashboardStats?.traffic.page_views ?? "—"} · Last 7
+            days: {dashboardStats?.traffic.unique_visitors_last_7_days ?? "—"}
+          </p>
         </div>
 
         <div className="admin-card">
-          <h2>Featured Mix</h2>
-          <h3>Amapiano Mix</h3>
+          <h2>Events</h2>
+          <h3>{dashboardStats?.events.total ?? "—"}</h3>
+          <p>
+            Published: {dashboardStats?.events.published ?? "—"} · Drafts:{" "}
+            {dashboardStats?.events.drafts ?? "—"}
+          </p>
+        </div>
+
+        <div className="admin-card">
+          <h2>Suggestions</h2>
+          <h3>{dashboardStats?.suggestions.total ?? "—"}</h3>
+          <p>
+            New: {dashboardStats?.suggestions.new ?? "—"} · Reviewed:{" "}
+            {dashboardStats?.suggestions.reviewed ?? "—"}
+          </p>
+        </div>
+
+        <div className="admin-card">
+          <h2>Subscribers</h2>
+          <h3>{dashboardStats?.subscribers.total ?? "—"}</h3>
+          <p>
+            Today: {dashboardStats?.subscribers.today ?? "—"} · Last 7 days:{" "}
+            {dashboardStats?.subscribers.last_7_days ?? "—"}
+          </p>
+        </div>
+
+        <div className="admin-card">
+          <h2>Mix Engagement</h2>
+          <h3>{dashboardStats?.traffic.mix_plays ?? "—"} plays</h3>
+          <p>Downloads: {dashboardStats?.traffic.mix_downloads ?? "—"}</p>
+        </div>
+
+        <div className="admin-card">
+          <h2>Most Played Mix</h2>
+          {dashboardStats?.top_mixes[0] ? (
+            <>
+              <h3>{dashboardStats.top_mixes[0]["mix__title"]}</h3>
+              <p>{dashboardStats.top_mixes[0].plays} plays</p>
+            </>
+          ) : (
+            <h3>{dashboardStats ? "No play data" : "—"}</h3>
+          )}
         </div>
       </div>
 
@@ -90,66 +212,11 @@ export default function Admin() {
         </p>
       </div>
 
-      <div style={{ marginTop: "50px" }}>
-        <h2 style={{ color: "#00ffff" }}>Recent Bookings</h2>
+      <AdminMixManagement />
 
-        <table
-          style={{
-            width: "100%",
-            marginTop: "20px",
-            borderCollapse: "collapse",
-            background: "#0f172a",
-          }}
-        >
-          <thead>
-            <tr>
-              <th style={{ padding: "12px", border: "1px solid #1e293b" }}>
-                Name
-              </th>
-              <th style={{ padding: "12px", border: "1px solid #1e293b" }}>
-                Email
-              </th>
-              <th style={{ padding: "12px", border: "1px solid #1e293b" }}>
-                Phone
-              </th>
-              <th style={{ padding: "12px", border: "1px solid #1e293b" }}>
-                Event
-              </th>
-              <th style={{ padding: "12px", border: "1px solid #1e293b" }}>
-                Date
-              </th>
-              <th style={{ padding: "12px", border: "1px solid #1e293b" }}>
-                Message
-              </th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {bookings.map((booking) => (
-              <tr key={booking.id}>
-                <td style={{ padding: "10px", border: "1px solid #1e293b" }}>
-                  {booking.name}
-                </td>
-                <td style={{ padding: "10px", border: "1px solid #1e293b" }}>
-                  {booking.email}
-                </td>
-                <td style={{ padding: "10px", border: "1px solid #1e293b" }}>
-                  {booking.phone}
-                </td>
-                <td style={{ padding: "10px", border: "1px solid #1e293b" }}>
-                  {booking.event_type}
-                </td>
-                <td style={{ padding: "10px", border: "1px solid #1e293b" }}>
-                  {booking.date}
-                </td>
-                <td style={{ padding: "10px", border: "1px solid #1e293b" }}>
-                  {booking.message}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <AdminBookingsManagement
+        onWebsiteCountChange={handleWebsiteBookingCountChange}
+      />
     </div>
   );
 }
