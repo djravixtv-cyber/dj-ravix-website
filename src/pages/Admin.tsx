@@ -4,6 +4,7 @@ import {
   getAdminDashboardStats,
   type AdminDashboardStats,
 } from "../lib/djangoAuth";
+import AdminAnnouncementManagement from "../components/AdminAnnouncementManagement";
 import AdminMixManagement from "../components/AdminMixManagement";
 import AdminBookingsManagement from "../components/AdminBookingsManagement";
 
@@ -212,6 +213,7 @@ export default function Admin() {
         </p>
       </div>
 
+      <AdminAnnouncementManagement />
       <AdminMixManagement />
 
       <AdminBookingsManagement

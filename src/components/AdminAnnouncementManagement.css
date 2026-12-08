@@ -1,0 +1,131 @@
+.announcement-management {
+  margin-top: 48px;
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid rgba(0, 255, 255, 0.2);
+  border-radius: 20px;
+  background: rgba(15, 23, 42, 0.82);
+  text-align: left;
+}
+
+.announcement-management__heading {
+  margin-bottom: 20px;
+}
+
+.announcement-management__heading h2 {
+  margin: 0 0 8px;
+  color: #00ffff;
+}
+
+.announcement-management__heading p {
+  margin: 0;
+  color: #cbd5e1;
+  font-size: 0.9rem;
+}
+
+.announcement-management__warning {
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border: 1px solid rgba(251, 191, 36, 0.5);
+  border-radius: 10px;
+  background: rgba(120, 53, 15, 0.2);
+  color: #fde68a;
+  line-height: 1.5;
+}
+
+.announcement-form {
+  display: grid;
+  gap: 16px;
+}
+
+.announcement-form__field {
+  display: grid;
+  gap: 7px;
+  color: #e2e8f0;
+  font-size: 0.9rem;
+}
+
+.announcement-form__field input,
+.announcement-form__field textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  background: #0f172a;
+  color: white;
+  font: inherit;
+}
+
+.announcement-form__field textarea {
+  min-height: 130px;
+  resize: vertical;
+}
+
+.announcement-form__field input:focus,
+.announcement-form__field textarea:focus {
+  outline: 2px solid #00ffff;
+  outline-offset: 2px;
+}
+
+.announcement-form__count {
+  justify-self: end;
+  color: #94a3b8;
+  font-size: 0.8rem;
+}
+
+.announcement-form__confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: #e2e8f0;
+  line-height: 1.5;
+}
+
+.announcement-form__confirm input {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  margin: 2px 0 0;
+  accent-color: #00ffff;
+}
+
+.announcement-management__notice,
+.announcement-management__error {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.announcement-management__notice {
+  color: #86efac;
+}
+
+.announcement-management__error {
+  color: #fda4af;
+}
+
+.announcement-management__button {
+  justify-self: start;
+  padding: 10px 15px;
+  border: 1px solid #00ffff;
+  border-radius: 8px;
+  background: #00ffff;
+  color: #020617;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.announcement-management__button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+@media (max-width: 600px) {
+  .announcement-management {
+    padding: 16px;
+  }
+
+  .announcement-management__button {
+    width: 100%;
+  }
+}

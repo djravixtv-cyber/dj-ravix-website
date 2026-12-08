@@ -95,6 +95,11 @@ export interface AdminBooking {
   created_at: string;
 }
 
+export interface AdminAnnouncementPublishResult {
+  message: string;
+  recipient_count: number;
+}
+
 interface TokenPair {
   access: string;
   refresh: string;
@@ -661,6 +666,34 @@ export async function updateAdminMix(
 
 export async function deleteAdminMix(id: number): Promise<void> {
   await adminApiRequest(`/admin/mixes/${id}/`, { method: "DELETE" });
+}
+
+export async function publishAdminAnnouncement(
+  title: string,
+  message: string,
+): Promise<AdminAnnouncementPublishResult> {
+  const response = requireRecord(
+    await adminApiRequest("/admin/announcements/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title, message }),
+    }),
+    "announcement",
+  );
+  const recipientCount = response.recipient_count;
+  if (
+    typeof response.message !== "string" ||
+    typeof recipientCount !== "number" ||
+    !Number.isInteger(recipientCount) ||
+    recipientCount < 0
+  ) {
+    throw new Error("The API returned an invalid announcement response.");
+  }
+
+  return {
+    message: response.message,
+    recipient_count: recipientCount,
+  };
 }
 
 export async function getAdminBookings(): Promise<AdminBooking[]> {
