@@ -1,0 +1,314 @@
+.suggestion-management {
+  margin-top: 48px;
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid rgba(0, 255, 255, 0.2);
+  border-radius: 20px;
+  background: rgba(15, 23, 42, 0.82);
+  text-align: left;
+}
+
+.suggestion-management__heading,
+.suggestion-details__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.suggestion-management__heading h2,
+.suggestion-details__heading h3 {
+  margin: 0 0 8px;
+  color: #00ffff;
+}
+
+.suggestion-management__heading p {
+  margin: 0;
+  color: #cbd5e1;
+  font-size: 0.9rem;
+}
+
+.suggestion-management__button {
+  padding: 9px 13px;
+  border: 1px solid #00ffff;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #00ffff;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.suggestion-management__button:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.suggestion-management__button--primary {
+  background: #00ffff;
+  color: #020617;
+  font-weight: 700;
+}
+
+.suggestion-management__filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 240px);
+  gap: 14px;
+  margin: 18px 0;
+}
+
+.suggestion-management__filters label,
+.suggestion-details__status-edit label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #e2e8f0;
+  font-size: 0.9rem;
+}
+
+.suggestion-management__filters input,
+.suggestion-management__filters select,
+.suggestion-details__status-edit select {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  background: #0f172a;
+  color: white;
+  font: inherit;
+}
+
+.suggestion-management__notice,
+.suggestion-management__error,
+.suggestion-management__loading {
+  margin: 12px 0;
+}
+
+.suggestion-management__notice {
+  color: #86efac;
+}
+
+.suggestion-management__error {
+  color: #fda4af;
+}
+
+.suggestion-management__error .suggestion-management__button {
+  margin-top: 8px;
+}
+
+.suggestion-management__loading {
+  color: #cbd5e1;
+}
+
+.suggestion-management__table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #1e293b;
+  border-radius: 12px;
+}
+
+.suggestion-management__table {
+  width: 100%;
+  border-collapse: collapse;
+  background: rgba(2, 6, 23, 0.5);
+  font-size: 0.88rem;
+}
+
+.suggestion-management__table th,
+.suggestion-management__table td {
+  padding: 12px;
+  border-bottom: 1px solid #1e293b;
+  text-align: left;
+  vertical-align: top;
+}
+
+.suggestion-management__table th {
+  color: #00ffff;
+  white-space: nowrap;
+}
+
+.suggestion-management__table td > span:not(.suggestion-management__status) {
+  display: block;
+  margin-top: 4px;
+  color: #cbd5e1;
+  overflow-wrap: anywhere;
+}
+
+.suggestion-management__status {
+  display: inline-block;
+  padding: 4px 9px;
+  border-radius: 999px;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+.suggestion-management__status--new {
+  background: rgba(34, 211, 238, 0.14);
+  color: #67e8f9;
+}
+
+.suggestion-management__status--reviewed {
+  background: rgba(148, 163, 184, 0.15);
+  color: #cbd5e1;
+}
+
+.suggestion-management__status--accepted {
+  background: rgba(34, 197, 94, 0.15);
+  color: #86efac;
+}
+
+.suggestion-management__status--rejected {
+  background: rgba(244, 63, 94, 0.16);
+  color: #fda4af;
+}
+
+.suggestion-management__empty {
+  padding: 28px !important;
+  color: #94a3b8;
+  text-align: center !important;
+}
+
+.suggestion-details__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(2, 6, 23, 0.82);
+}
+
+.suggestion-details {
+  width: min(680px, 100%);
+  max-height: min(90vh, 900px);
+  overflow-y: auto;
+  padding: clamp(18px, 4vw, 30px);
+  border: 1px solid rgba(0, 255, 255, 0.3);
+  border-radius: 18px;
+  background: #0f172a;
+  color: white;
+  box-shadow: 0 20px 70px rgba(0, 0, 0, 0.5);
+}
+
+.suggestion-details__grid {
+  display: grid;
+  grid-template-columns: minmax(120px, 0.7fr) minmax(0, 1.3fr);
+  gap: 10px 16px;
+  margin: 0;
+}
+
+.suggestion-details__grid dt {
+  color: #67e8f9;
+  font-weight: 700;
+}
+
+.suggestion-details__grid dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.suggestion-details__body {
+  margin-top: 20px;
+}
+
+.suggestion-details__body h4 {
+  margin: 0 0 8px;
+  color: #67e8f9;
+}
+
+.suggestion-details__body p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.suggestion-details__status-edit {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid #334155;
+}
+
+.suggestion-details__status-edit label {
+  flex: 1;
+}
+
+@media (max-width: 880px) {
+  .suggestion-management__table-wrap {
+    overflow: visible;
+    border: 0;
+  }
+
+  .suggestion-management__table,
+  .suggestion-management__table tbody,
+  .suggestion-management__table tr,
+  .suggestion-management__table td {
+    display: block;
+    width: 100%;
+  }
+
+  .suggestion-management__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .suggestion-management__table tr {
+    margin-bottom: 14px;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    background: rgba(2, 6, 23, 0.5);
+  }
+
+  .suggestion-management__table td {
+    display: grid;
+    grid-template-columns: minmax(90px, 0.55fr) minmax(0, 1fr);
+    gap: 12px;
+    border-bottom: 1px solid #1e293b;
+    overflow-wrap: anywhere;
+  }
+
+  .suggestion-management__table td:last-child {
+    border-bottom: 0;
+  }
+
+  .suggestion-management__table td::before {
+    content: attr(data-label);
+    color: #00ffff;
+    font-weight: 700;
+  }
+
+  .suggestion-management__table td.suggestion-management__empty {
+    display: block;
+  }
+}
+
+@media (max-width: 560px) {
+  .suggestion-management__heading {
+    flex-direction: column;
+  }
+
+  .suggestion-management__filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .suggestion-details__grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .suggestion-details__grid dd {
+    margin-bottom: 8px;
+  }
+
+  .suggestion-details__status-edit {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

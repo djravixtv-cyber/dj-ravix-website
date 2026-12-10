@@ -100,6 +100,67 @@ export interface AdminAnnouncementPublishResult {
   recipient_count: number;
 }
 
+export type AdminEventStatus = "draft" | "published" | "cancelled";
+
+export interface AdminEvent {
+  id: number;
+  title: string;
+  description: string;
+  event_date: string;
+  event_time: string | null;
+  location: string;
+  status: AdminEventStatus;
+  artwork_url: string | null;
+  created_at: string;
+}
+
+export interface AdminEventWrite {
+  title: string;
+  description: string;
+  event_date: string;
+  event_time: string | null;
+  location: string;
+  status: AdminEventStatus;
+}
+
+export type AdminMessageStatus = "new" | "read" | "replied" | "resolved";
+
+export interface AdminMessage {
+  id: number;
+  user: number | null;
+  sender_name: string;
+  sender_email: string;
+  subject: string;
+  message: string;
+  admin_reply: string;
+  status: AdminMessageStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AdminMessageUpdate {
+  status?: AdminMessageStatus;
+  admin_reply?: string;
+}
+
+export type AdminSuggestionStatus =
+  | "new"
+  | "reviewed"
+  | "accepted"
+  | "rejected";
+
+export interface AdminSuggestion {
+  id: number;
+  user: number;
+  user_name: string | null;
+  suggestion_type: string;
+  title: string;
+  artist: string | null;
+  details: string;
+  status: AdminSuggestionStatus;
+  created_at: string;
+}
+
 interface TokenPair {
   access: string;
   refresh: string;
@@ -134,6 +195,31 @@ export class DjangoApiError extends Error {
 let tokenPair: TokenPair | null = null;
 let sessionGeneration = 0;
 let refreshInFlight: RefreshFlight | null = null;
+const sessionExpiredListeners = new Set<(message: string) => void>();
+
+const DEFAULT_SESSION_EXPIRED_MESSAGE =
+  "Your owner session has expired. Please sign in again.";
+
+export function subscribeSessionExpired(
+  listener: (message: string) => void,
+): () => void {
+  sessionExpiredListeners.add(listener);
+  return () => {
+    sessionExpiredListeners.delete(listener);
+  };
+}
+
+function notifySessionExpired(
+  message: string = DEFAULT_SESSION_EXPIRED_MESSAGE,
+): void {
+  for (const listener of sessionExpiredListeners) {
+    try {
+      listener(message);
+    } catch {
+      // Ignore listener errors so session cleanup still completes.
+    }
+  }
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -314,6 +400,140 @@ function parseAdminBookings(value: unknown): AdminBooking[] {
   return value.map(parseAdminBooking);
 }
 
+function optionalEventUrl(
+  record: Record<string, unknown>,
+  field: string,
+): string | null {
+  const value = record[field];
+  return typeof value === "string" && value.trim() ? value : null;
+}
+
+function parseAdminEvent(value: unknown): AdminEvent {
+  const event = requireRecord(value, "event");
+  const status = event.status;
+  if (
+    typeof event.id !== "number" ||
+    !Number.isInteger(event.id) ||
+    (status !== "draft" && status !== "published" && status !== "cancelled")
+  ) {
+    throw new Error("The API returned invalid event data.");
+  }
+
+  return {
+    id: event.id,
+    title: requireString(event, "title"),
+    description: requireString(event, "description"),
+    event_date: requireString(event, "event_date"),
+    event_time: requireNullableString(event, "event_time"),
+    location: requireString(event, "location"),
+    status,
+    artwork_url:
+      optionalEventUrl(event, "artwork_url") ??
+      optionalEventUrl(event, "image_url"),
+    created_at: requireString(event, "created_at"),
+  };
+}
+
+function parseAdminEvents(value: unknown): AdminEvent[] {
+  if (!Array.isArray(value)) {
+    throw new Error("The API returned an invalid event list.");
+  }
+  return value.map(parseAdminEvent);
+}
+
+function parseAdminMessage(value: unknown): AdminMessage {
+  const message = requireRecord(value, "message");
+  const status = message.status;
+  const user = message.user;
+  if (
+    typeof message.id !== "number" ||
+    !Number.isInteger(message.id) ||
+    (user !== null &&
+      (typeof user !== "number" || !Number.isInteger(user))) ||
+    (status !== "new" &&
+      status !== "read" &&
+      status !== "replied" &&
+      status !== "resolved")
+  ) {
+    throw new Error("The API returned invalid message data.");
+  }
+
+  return {
+    id: message.id,
+    user,
+    sender_name: requireString(message, "sender_name"),
+    sender_email: requireString(message, "sender_email"),
+    subject: requireString(message, "subject"),
+    message: requireString(message, "message"),
+    admin_reply: requireString(message, "admin_reply"),
+    status,
+    created_at: requireString(message, "created_at"),
+    updated_at: requireString(message, "updated_at"),
+  };
+}
+
+function parseAdminMessages(value: unknown): AdminMessage[] {
+  if (!Array.isArray(value)) {
+    throw new Error("The API returned an invalid message list.");
+  }
+  return value.map(parseAdminMessage);
+}
+
+function parseAdminSuggestion(value: unknown): AdminSuggestion {
+  const suggestion = requireRecord(value, "suggestion");
+  const status = suggestion.status;
+  if (
+    typeof suggestion.id !== "number" ||
+    !Number.isInteger(suggestion.id) ||
+    typeof suggestion.user !== "number" ||
+    !Number.isInteger(suggestion.user) ||
+    (status !== "new" &&
+      status !== "reviewed" &&
+      status !== "accepted" &&
+      status !== "rejected")
+  ) {
+    throw new Error("The API returned invalid suggestion data.");
+  }
+
+  return {
+    id: suggestion.id,
+    user: suggestion.user,
+    user_name: requireNullableString(suggestion, "user_name"),
+    suggestion_type: requireString(suggestion, "suggestion_type"),
+    title: requireString(suggestion, "title"),
+    artist: requireNullableString(suggestion, "artist"),
+    details: requireString(suggestion, "details"),
+    status,
+    created_at: requireString(suggestion, "created_at"),
+  };
+}
+
+function parseAdminSuggestions(value: unknown): AdminSuggestion[] {
+  if (!Array.isArray(value)) {
+    throw new Error("The API returned an invalid suggestion list.");
+  }
+  return value.map(parseAdminSuggestion);
+}
+
+function parseAdminSuggestionStatus(
+  value: unknown,
+  expectedId: number,
+): AdminSuggestionStatus {
+  const response = requireRecord(value, "suggestion status");
+  const status = response.status;
+  if (
+    typeof response.id !== "number" ||
+    response.id !== expectedId ||
+    (status !== "new" &&
+      status !== "reviewed" &&
+      status !== "accepted" &&
+      status !== "rejected")
+  ) {
+    throw new Error("The API returned an invalid suggestion status response.");
+  }
+  return status;
+}
+
 function parseAccessTokenExpiry(access: string): number {
   const payload = access.split(".")[1];
   if (!payload) {
@@ -376,6 +596,30 @@ function parseTokenPair(value: unknown): TokenPair {
   return { access: value.access, refresh: value.refresh };
 }
 
+function extractFirstValidationMessage(value: unknown): string | null {
+  if (typeof value === "string" && value.trim()) {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const nested = extractFirstValidationMessage(item);
+      if (nested) {
+        return nested;
+      }
+    }
+    return null;
+  }
+  if (isRecord(value)) {
+    for (const entry of Object.values(value)) {
+      const nested = extractFirstValidationMessage(entry);
+      if (nested) {
+        return nested;
+      }
+    }
+  }
+  return null;
+}
+
 function getErrorMessage(value: unknown, status: number): string {
   if (isRecord(value)) {
     for (const key of ["detail", "error", "message"] as const) {
@@ -384,6 +628,13 @@ function getErrorMessage(value: unknown, status: number): string {
         return message;
       }
     }
+    const validationMessage = extractFirstValidationMessage(value);
+    if (validationMessage) {
+      return validationMessage;
+    }
+  }
+  if (status >= 500) {
+    return `The API is temporarily unavailable (HTTP ${status}). Please try again.`;
   }
   return `The API request failed (HTTP ${status}).`;
 }
@@ -396,6 +647,12 @@ async function readResponse(response: Response): Promise<unknown> {
     try {
       body = JSON.parse(text) as unknown;
     } catch {
+      if (!response.ok) {
+        throw new DjangoApiError(
+          getErrorMessage(null, response.status),
+          response.status,
+        );
+      }
       throw new Error("The API returned an unreadable response.");
     }
   }
@@ -407,36 +664,96 @@ async function readResponse(response: Response): Promise<unknown> {
   return body;
 }
 
+const TRANSIENT_SERVER_STATUSES = new Set([502, 503, 504]);
+const GET_RETRY_DELAY_MS = 450;
+
+function isIdempotentGet(init: RequestInit): boolean {
+  return (init.method ?? "GET").toUpperCase() === "GET";
+}
+
+function waitMs(delayMs: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, delayMs);
+  });
+}
+
 async function fetchApi(
   path: string,
   init: RequestInit,
+  generation?: number,
 ): Promise<Response> {
   const headers = new Headers(init.headers);
   if (!headers.has("Accept")) {
     headers.set("Accept", "application/json");
   }
 
-  try {
-    return await fetch(`${API_BASE_URL}${path}`, {
-      ...init,
-      credentials: "omit",
-      headers,
-    });
-  } catch (error) {
-    if (error instanceof TypeError) {
-      throw new Error(
-        "Could not reach the DJ RAVIX HUB API. Check your connection and API configuration.",
-        { cause: error },
-      );
+  const maxAttempts = isIdempotentGet(init) ? 2 : 1;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      const response = await fetch(`${API_BASE_URL}${path}`, {
+        ...init,
+        credentials: "omit",
+        headers,
+      });
+      if (
+        attempt < maxAttempts &&
+        TRANSIENT_SERVER_STATUSES.has(response.status)
+      ) {
+        await waitMs(GET_RETRY_DELAY_MS);
+        if (generation !== undefined) {
+          assertSessionGeneration(generation);
+        }
+        continue;
+      }
+      return response;
+    } catch (error) {
+      if (error instanceof StaleDjangoSessionError) {
+        throw error;
+      }
+      if (error instanceof TypeError) {
+        if (attempt < maxAttempts) {
+          await waitMs(GET_RETRY_DELAY_MS);
+          if (generation !== undefined) {
+            assertSessionGeneration(generation);
+          }
+          continue;
+        }
+        throw new Error(
+          "Could not reach the DJ RAVIX HUB API. Check your connection and API configuration.",
+          { cause: error },
+        );
+      }
+      throw error;
     }
-    throw error;
   }
+
+  throw new Error(
+    "Could not reach the DJ RAVIX HUB API. Check your connection and API configuration.",
+  );
 }
 
 function clearTokens(): void {
   sessionGeneration += 1;
   tokenPair = null;
   refreshInFlight = null;
+}
+
+function expireSession(
+  generation: number,
+  message: string = DEFAULT_SESSION_EXPIRED_MESSAGE,
+): void {
+  if (generation !== sessionGeneration) {
+    return;
+  }
+  clearTokens();
+  notifySessionExpired(message);
+}
+
+function isRefreshAuthFailure(error: unknown): boolean {
+  return (
+    error instanceof DjangoApiError &&
+    (error.status === 401 || error.status === 400)
+  );
 }
 
 function assertSessionGeneration(generation: number): void {
@@ -454,7 +771,8 @@ async function refreshTokens(
     return refreshInFlight.promise;
   }
   if (!tokenPair) {
-    throw new Error("Your session has expired. Please sign in again.");
+    expireSession(generation);
+    throw new DjangoApiError(DEFAULT_SESSION_EXPIRED_MESSAGE, 401);
   }
 
   const refresh = tokenPair.refresh;
@@ -472,8 +790,13 @@ async function refreshTokens(
       }
       tokenPair = rotatedTokens;
     } catch (error) {
-      if (generation === sessionGeneration && tokenPair?.refresh === refresh) {
-        clearTokens();
+      if (
+        generation === sessionGeneration &&
+        tokenPair?.refresh === refresh &&
+        isRefreshAuthFailure(error)
+      ) {
+        expireSession(generation);
+        throw new DjangoApiError(DEFAULT_SESSION_EXPIRED_MESSAGE, 401);
       }
       throw error;
     } finally {
@@ -493,23 +816,33 @@ async function authenticatedRequest(
   generation: number = sessionGeneration,
 ): Promise<Response> {
   assertSessionGeneration(generation);
-  let currentTokens = tokenPair;
-  if (!currentTokens) {
-    throw new Error("Your session has expired. Please sign in again.");
+  if (refreshInFlight?.generation === generation) {
+    await refreshInFlight.promise;
+    assertSessionGeneration(generation);
   }
 
+  let currentTokens = tokenPair;
+  if (!currentTokens) {
+    expireSession(generation);
+    throw new DjangoApiError(DEFAULT_SESSION_EXPIRED_MESSAGE, 401);
+  }
+
+  const usedAccessToken = currentTokens.access;
   let init = makeInit(currentTokens);
   let headers = new Headers(init.headers);
-  headers.set("Authorization", `Bearer ${currentTokens.access}`);
-  let response = await fetchApi(path, { ...init, headers });
+  headers.set("Authorization", `Bearer ${usedAccessToken}`);
+  let response = await fetchApi(path, { ...init, headers }, generation);
   assertSessionGeneration(generation);
 
   if (response.status === 401) {
-    await refreshTokens(generation);
-    assertSessionGeneration(generation);
+    if (!tokenPair || tokenPair.access === usedAccessToken) {
+      await refreshTokens(generation);
+      assertSessionGeneration(generation);
+    }
     currentTokens = tokenPair;
     if (!currentTokens) {
-      throw new Error("Your session has expired. Please sign in again.");
+      expireSession(generation);
+      throw new DjangoApiError(DEFAULT_SESSION_EXPIRED_MESSAGE, 401);
     }
     init = makeInit(currentTokens);
     headers = new Headers(init.headers);
@@ -517,8 +850,13 @@ async function authenticatedRequest(
     response = await fetchApi(path, {
       ...init,
       headers,
-    });
+    }, generation);
     assertSessionGeneration(generation);
+
+    if (response.status === 401) {
+      expireSession(generation);
+      throw new DjangoApiError(DEFAULT_SESSION_EXPIRED_MESSAGE, 401);
+    }
   }
 
   return response;
@@ -668,6 +1006,41 @@ export async function deleteAdminMix(id: number): Promise<void> {
   await adminApiRequest(`/admin/mixes/${id}/`, { method: "DELETE" });
 }
 
+export async function getAdminEvents(): Promise<AdminEvent[]> {
+  return parseAdminEvents(
+    await adminApiRequest("/admin/events/", { method: "GET" }),
+  );
+}
+
+export async function createAdminEvent(
+  eventData: AdminEventWrite,
+): Promise<AdminEvent> {
+  return parseAdminEvent(
+    await adminApiRequest("/admin/events/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(eventData),
+    }),
+  );
+}
+
+export async function updateAdminEvent(
+  id: number,
+  changes: Partial<AdminEventWrite>,
+): Promise<AdminEvent> {
+  return parseAdminEvent(
+    await adminApiRequest(`/admin/events/${id}/`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(changes),
+    }),
+  );
+}
+
+export async function deleteAdminEvent(id: number): Promise<void> {
+  await adminApiRequest(`/admin/events/${id}/`, { method: "DELETE" });
+}
+
 export async function publishAdminAnnouncement(
   title: string,
   message: string,
@@ -765,6 +1138,51 @@ export async function updateAdminBookingStatus(
     throw new Error("The API returned an invalid booking status response.");
   }
   return response.status;
+}
+
+export async function getAdminMessages(): Promise<AdminMessage[]> {
+  return parseAdminMessages(
+    await adminApiRequest("/admin/messages/", { method: "GET" }),
+  );
+}
+
+export async function getAdminMessage(id: number): Promise<AdminMessage> {
+  return parseAdminMessage(
+    await adminApiRequest(`/admin/messages/${id}/`, { method: "GET" }),
+  );
+}
+
+export async function updateAdminMessage(
+  id: number,
+  changes: AdminMessageUpdate,
+): Promise<AdminMessage> {
+  return parseAdminMessage(
+    await adminApiRequest(`/admin/messages/${id}/`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(changes),
+    }),
+  );
+}
+
+export async function getAdminSuggestions(): Promise<AdminSuggestion[]> {
+  return parseAdminSuggestions(
+    await adminApiRequest("/admin/suggestions/", { method: "GET" }),
+  );
+}
+
+export async function updateAdminSuggestionStatus(
+  id: number,
+  status: AdminSuggestionStatus,
+): Promise<AdminSuggestionStatus> {
+  return parseAdminSuggestionStatus(
+    await adminApiRequest(`/admin/suggestions/${id}/`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    }),
+    id,
+  );
 }
 
 export async function uploadAdminMixAudio(file: File): Promise<string> {

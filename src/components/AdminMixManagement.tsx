@@ -25,6 +25,10 @@ interface MixFormValues {
   status: "draft" | "published";
 }
 
+interface AdminMixManagementProps {
+  onMixesChanged?: () => void;
+}
+
 const EMPTY_FORM: MixFormValues = {
   title: "",
   category: "",
@@ -44,7 +48,9 @@ function formatUploadDate(value: string): string {
       });
 }
 
-export default function AdminMixManagement() {
+export default function AdminMixManagement({
+  onMixesChanged,
+}: AdminMixManagementProps = {}) {
   const [mixes, setMixes] = useState<AdminMix[]>([]);
   const [search, setSearch] = useState("");
   const [isLoading, setIsLoading] = useState(true);
@@ -194,6 +200,7 @@ export default function AdminMixManagement() {
 
       closeForm();
       await refreshMixes();
+      onMixesChanged?.();
     } catch (error) {
       setOperationError(
         error instanceof Error ? error.message : "Could not save this mix.",
@@ -212,6 +219,7 @@ export default function AdminMixManagement() {
       await updateAdminMix(mix.id, { status });
       setNotice(`“${mix.title}” is now ${status}.`);
       await refreshMixes();
+      onMixesChanged?.();
     } catch (error) {
       setOperationError(
         error instanceof Error
@@ -239,6 +247,7 @@ export default function AdminMixManagement() {
       await deleteAdminMix(mix.id);
       setNotice(`“${mix.title}” was deleted.`);
       await refreshMixes();
+      onMixesChanged?.();
     } catch (error) {
       setOperationError(
         error instanceof Error ? error.message : `Could not delete “${mix.title}”.`,
