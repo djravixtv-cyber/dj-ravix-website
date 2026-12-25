@@ -50,6 +50,11 @@
   font-weight: 700;
 }
 
+.suggestion-management__button--danger {
+  border-color: #fb7185;
+  color: #fda4af;
+}
+
 .suggestion-management__filters {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(180px, 240px);

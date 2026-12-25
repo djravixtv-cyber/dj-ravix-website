@@ -1,0 +1,279 @@
+.mix-comment-management {
+  margin-top: 48px;
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid rgba(0, 255, 255, 0.2);
+  border-radius: 20px;
+  background: rgba(15, 23, 42, 0.82);
+  text-align: left;
+}
+
+.mix-comment-management__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.mix-comment-management__heading h2 {
+  margin: 0 0 8px;
+  color: #00ffff;
+}
+
+.mix-comment-management__heading p {
+  margin: 0;
+  color: #cbd5e1;
+  font-size: 0.9rem;
+}
+
+.mix-comment-management__button {
+  padding: 8px 12px;
+  border: 1px solid #00ffff;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #00ffff;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mix-comment-management__button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.mix-comment-management__button--approve {
+  border-color: rgba(34, 197, 94, 0.65);
+  color: #86efac;
+}
+
+.mix-comment-management__button--reject {
+  border-color: rgba(251, 191, 36, 0.65);
+  color: #fde68a;
+}
+
+.mix-comment-management__button--danger {
+  border-color: #fb7185;
+  color: #fda4af;
+}
+
+.mix-comment-management__status-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.mix-comment-management__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 13px;
+  border: 1px solid #334155;
+  border-radius: 999px;
+  background: #0f172a;
+  color: #cbd5e1;
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.mix-comment-management__tab--active {
+  border-color: #00ffff;
+  background: rgba(0, 255, 255, 0.14);
+  color: #00ffff;
+  font-weight: 700;
+}
+
+.mix-comment-management__tab-count {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  font-size: 0.78rem;
+}
+
+.mix-comment-management__filters {
+  margin: 16px 0 18px;
+}
+
+.mix-comment-management__filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #e2e8f0;
+  font-size: 0.9rem;
+}
+
+.mix-comment-management__filters input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  background: #0f172a;
+  color: white;
+  font: inherit;
+}
+
+.mix-comment-management__notice,
+.mix-comment-management__error,
+.mix-comment-management__loading {
+  margin: 12px 0;
+}
+
+.mix-comment-management__notice {
+  color: #86efac;
+}
+
+.mix-comment-management__error {
+  color: #fda4af;
+}
+
+.mix-comment-management__error .mix-comment-management__button {
+  margin-top: 8px;
+}
+
+.mix-comment-management__loading {
+  color: #cbd5e1;
+}
+
+.mix-comment-management__table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #1e293b;
+  border-radius: 12px;
+}
+
+.mix-comment-management__table {
+  width: 100%;
+  border-collapse: collapse;
+  background: rgba(2, 6, 23, 0.5);
+  font-size: 0.88rem;
+}
+
+.mix-comment-management__table th,
+.mix-comment-management__table td {
+  padding: 12px;
+  border-bottom: 1px solid #1e293b;
+  text-align: left;
+  vertical-align: top;
+}
+
+.mix-comment-management__table th {
+  color: #00ffff;
+  white-space: nowrap;
+}
+
+.mix-comment-management__table td > span:not(.mix-comment-management__status) {
+  display: block;
+  margin-top: 4px;
+  color: #cbd5e1;
+  overflow-wrap: anywhere;
+}
+
+.mix-comment-management__comment-text {
+  margin: 0;
+  color: #e2e8f0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 380px;
+}
+
+.mix-comment-management__status {
+  display: inline-block;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.mix-comment-management__status--pending {
+  background: rgba(251, 191, 36, 0.16);
+  color: #fde68a;
+}
+
+.mix-comment-management__status--approved {
+  background: rgba(34, 197, 94, 0.15);
+  color: #86efac;
+}
+
+.mix-comment-management__status--rejected {
+  background: rgba(244, 63, 94, 0.16);
+  color: #fda4af;
+}
+
+.mix-comment-management__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mix-comment-management__empty {
+  padding: 28px !important;
+  color: #94a3b8;
+  text-align: center !important;
+}
+
+@media (max-width: 880px) {
+  .mix-comment-management__table-wrap {
+    overflow: visible;
+    border: 0;
+  }
+
+  .mix-comment-management__table,
+  .mix-comment-management__table tbody,
+  .mix-comment-management__table tr,
+  .mix-comment-management__table td {
+    display: block;
+    width: 100%;
+  }
+
+  .mix-comment-management__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .mix-comment-management__table tr {
+    margin-bottom: 14px;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    background: rgba(2, 6, 23, 0.5);
+  }
+
+  .mix-comment-management__table td {
+    display: grid;
+    grid-template-columns: minmax(90px, 0.55fr) minmax(0, 1fr);
+    gap: 12px;
+    border-bottom: 1px solid #1e293b;
+    overflow-wrap: anywhere;
+  }
+
+  .mix-comment-management__table td:last-child {
+    border-bottom: 0;
+  }
+
+  .mix-comment-management__table td::before {
+    content: attr(data-label);
+    color: #00ffff;
+    font-weight: 700;
+  }
+
+  .mix-comment-management__table td.mix-comment-management__empty {
+    display: block;
+  }
+
+  .mix-comment-management__comment-text {
+    max-width: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .mix-comment-management__heading {
+    flex-direction: column;
+  }
+}

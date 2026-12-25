@@ -51,6 +51,34 @@ export interface AdminDashboardStats {
     "mix__title": string;
     plays: number;
   }>;
+  bookings?: {
+    total?: number;
+    website?: number;
+    app?: number;
+    pending?: number;
+    confirmed?: number;
+    completed?: number;
+    cancelled?: number;
+  };
+  social_media?: Array<{
+    platform: string;
+    followers: number | null;
+    growth: number | null;
+    growth_label: string | null;
+  }>;
+  recent_activity?: Array<{
+    id: string;
+    type: string;
+    title: string;
+    description: string | null;
+    created_at: string;
+  }>;
+  latest_messages?: AdminMessage[];
+  system_health?: {
+    database?: string | null;
+    cloudinary?: string | null;
+    api?: string | null;
+  };
 }
 
 export interface AdminMix {
@@ -161,6 +189,97 @@ export interface AdminSuggestion {
   created_at: string;
 }
 
+export type AdminMixCommentStatus = "pending" | "approved" | "rejected";
+
+export interface AdminMixComment {
+  id: number;
+  mix_id: number | null;
+  mix_title: string;
+  user_id: number | null;
+  commenter_name: string;
+  comment_text: string;
+  status: AdminMixCommentStatus;
+  created_at: string;
+}
+
+export type SocialPlatform = "instagram" | "tiktok" | "facebook" | "youtube";
+export type OAuthSocialPlatform = "youtube" | "tiktok" | "facebook";
+
+export interface SocialStatsSnapshot {
+  id: number;
+  platform: SocialPlatform;
+  followers: number;
+  views: number;
+  likes: number;
+  comments: number;
+  posts: number;
+  source: string;
+  captured_at: string;
+}
+
+export interface SocialStatsInput {
+  platform: SocialPlatform;
+  followers: number;
+  views: number;
+  likes: number;
+  comments: number;
+  posts: number;
+}
+
+export interface SocialConnectionStatus {
+  connected: boolean;
+  account_id: string | null;
+  account_name: string | null;
+  connected_at: string | null;
+  last_synced_at: string | null;
+  last_sync_error: string | null;
+  scopes: string | null;
+}
+
+export interface SocialSyncResult {
+  detail: string;
+  source: string;
+}
+
+export type AdminChatSender = "user" | "admin";
+
+export interface AdminChatMessage {
+  id: number;
+  user: number;
+  user_email: string;
+  sender: AdminChatSender;
+  message: string;
+  is_read: boolean;
+  created_at: string;
+}
+
+export interface AdminUserAccount {
+  id: number;
+  username: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  is_active: boolean;
+  is_staff: boolean;
+  date_joined: string;
+  last_login: string | null;
+}
+
+export interface AdminUserListPage {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: AdminUserAccount[];
+}
+
+export interface AdminUserListQuery {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  status?: "all" | "active" | "inactive";
+  role?: "all" | "staff" | "regular";
+}
+
 interface TokenPair {
   access: string;
   refresh: string;
@@ -265,6 +384,36 @@ function requireNullableString(
   return value;
 }
 
+function optionalCount(
+  record: Record<string, unknown>,
+  field: string,
+): number | undefined {
+  const value = record[field];
+  if (typeof value === "number" && Number.isInteger(value) && value >= 0) {
+    return value;
+  }
+  return undefined;
+}
+
+function optionalSignedNumber(
+  record: Record<string, unknown>,
+  field: string,
+): number | null {
+  const value = record[field];
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
+  return null;
+}
+
+function optionalStringValue(
+  record: Record<string, unknown>,
+  field: string,
+): string | null {
+  const value = record[field];
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
 function parseAdminDashboardStats(value: unknown): AdminDashboardStats {
   const body = requireRecord(value, "response");
   const mixes = requireRecord(body.mixes, "mixes");
@@ -292,6 +441,92 @@ function parseAdminDashboardStats(value: unknown): AdminDashboardStats {
       plays: requireCount(mix, "plays"),
     };
   });
+
+  let bookings: AdminDashboardStats["bookings"];
+  if (isRecord(body.bookings)) {
+    bookings = {
+      total: optionalCount(body.bookings, "total"),
+      website: optionalCount(body.bookings, "website"),
+      app: optionalCount(body.bookings, "app"),
+      pending: optionalCount(body.bookings, "pending"),
+      confirmed: optionalCount(body.bookings, "confirmed"),
+      completed: optionalCount(body.bookings, "completed"),
+      cancelled: optionalCount(body.bookings, "cancelled"),
+    };
+  }
+
+  let social_media: AdminDashboardStats["social_media"];
+  const rawSocial = body.social_media ?? body.socials;
+  if (Array.isArray(rawSocial)) {
+    social_media = rawSocial.filter(isRecord).map((item, index) => ({
+      platform:
+        optionalStringValue(item, "platform") ??
+        optionalStringValue(item, "name") ??
+        `Platform ${index + 1}`,
+      followers: optionalSignedNumber(item, "followers") ?? optionalSignedNumber(item, "count"),
+      growth: optionalSignedNumber(item, "growth") ?? optionalSignedNumber(item, "change"),
+      growth_label: optionalStringValue(item, "growth_label"),
+    }));
+  } else if (isRecord(rawSocial)) {
+    social_media = Object.entries(rawSocial).map(([platform, entry]) => {
+      if (isRecord(entry)) {
+        return {
+          platform,
+          followers: optionalSignedNumber(entry, "followers") ?? optionalSignedNumber(entry, "count"),
+          growth: optionalSignedNumber(entry, "growth") ?? optionalSignedNumber(entry, "change"),
+          growth_label: optionalStringValue(entry, "growth_label"),
+        };
+      }
+      return {
+        platform,
+        followers: typeof entry === "number" && Number.isFinite(entry) ? entry : null,
+        growth: null,
+        growth_label: null,
+      };
+    });
+  }
+
+  let recent_activity: AdminDashboardStats["recent_activity"];
+  if (Array.isArray(body.recent_activity)) {
+    recent_activity = body.recent_activity.filter(isRecord).map((item, index) => ({
+      id:
+        typeof item.id === "number" || typeof item.id === "string"
+          ? String(item.id)
+          : `activity-${index}`,
+      type: optionalStringValue(item, "type") ?? "activity",
+      title:
+        optionalStringValue(item, "title") ??
+        optionalStringValue(item, "action") ??
+        "Activity",
+      description:
+        optionalStringValue(item, "description") ??
+        optionalStringValue(item, "details"),
+      created_at:
+        optionalStringValue(item, "created_at") ??
+        optionalStringValue(item, "timestamp") ??
+        "",
+    }));
+  }
+
+  let latest_messages: AdminDashboardStats["latest_messages"];
+  const rawMessages = body.latest_messages ?? body.recent_messages;
+  if (Array.isArray(rawMessages)) {
+    try {
+      latest_messages = parseAdminMessages(rawMessages);
+    } catch {
+      latest_messages = undefined;
+    }
+  }
+
+  let system_health: AdminDashboardStats["system_health"];
+  const rawHealth = body.system_health ?? body.health;
+  if (isRecord(rawHealth)) {
+    system_health = {
+      database: optionalStringValue(rawHealth, "database"),
+      cloudinary: optionalStringValue(rawHealth, "cloudinary"),
+      api: optionalStringValue(rawHealth, "api"),
+    };
+  }
 
   return {
     mixes: {
@@ -327,6 +562,11 @@ function parseAdminDashboardStats(value: unknown): AdminDashboardStats {
       mix_downloads: requireCount(traffic, "mix_downloads"),
     },
     top_mixes,
+    bookings,
+    social_media,
+    recent_activity,
+    latest_messages,
+    system_health,
   };
 }
 
@@ -532,6 +772,262 @@ function parseAdminSuggestionStatus(
     throw new Error("The API returned an invalid suggestion status response.");
   }
   return status;
+}
+
+function firstNonEmptyString(
+  record: Record<string, unknown>,
+  fields: readonly string[],
+): string | null {
+  for (const field of fields) {
+    const value = record[field];
+    if (typeof value === "string" && value.trim()) {
+      return value.trim();
+    }
+  }
+  return null;
+}
+
+function parseAdminMixCommentStatus(value: unknown): AdminMixCommentStatus {
+  if (typeof value === "string") {
+    const normalized = value.trim().toLowerCase();
+    if (
+      normalized === "pending" ||
+      normalized === "approved" ||
+      normalized === "rejected"
+    ) {
+      return normalized;
+    }
+  }
+  throw new Error("The API returned an invalid mix comment status.");
+}
+
+function parseAdminMixComment(value: unknown): AdminMixComment {
+  const comment = requireRecord(value, "mix comment");
+  if (typeof comment.id !== "number" || !Number.isInteger(comment.id)) {
+    throw new Error("The API returned invalid mix comment data (id).");
+  }
+
+  let mixId: number | null = null;
+  let mixTitle: string | null = firstNonEmptyString(comment, [
+    "mix_title",
+    "mix_name",
+    "mix__title",
+  ]);
+  if (typeof comment.mix_id === "number" && Number.isInteger(comment.mix_id)) {
+    mixId = comment.mix_id;
+  } else if (typeof comment.mix === "number" && Number.isInteger(comment.mix)) {
+    mixId = comment.mix;
+  } else if (isRecord(comment.mix)) {
+    if (typeof comment.mix.id === "number" && Number.isInteger(comment.mix.id)) {
+      mixId = comment.mix.id;
+    }
+    if (!mixTitle) {
+      mixTitle = firstNonEmptyString(comment.mix, ["title", "name"]);
+    }
+  }
+
+  let userId: number | null = null;
+  let commenterName: string | null = firstNonEmptyString(comment, [
+    "commenter_name",
+    "user_name",
+    "author_name",
+    "name",
+    "user_email",
+  ]);
+  if (typeof comment.user_id === "number" && Number.isInteger(comment.user_id)) {
+    userId = comment.user_id;
+  } else if (typeof comment.user === "number" && Number.isInteger(comment.user)) {
+    userId = comment.user;
+  } else if (isRecord(comment.user)) {
+    if (typeof comment.user.id === "number" && Number.isInteger(comment.user.id)) {
+      userId = comment.user.id;
+    }
+    if (!commenterName) {
+      const fullName = [
+        typeof comment.user.first_name === "string" ? comment.user.first_name.trim() : "",
+        typeof comment.user.last_name === "string" ? comment.user.last_name.trim() : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+      commenterName =
+        fullName ||
+        firstNonEmptyString(comment.user, ["name", "username", "email"]);
+    }
+  }
+
+  const commentText =
+    firstNonEmptyString(comment, ["comment", "text", "content", "body", "message"]) ??
+    "";
+
+  const createdAt =
+    firstNonEmptyString(comment, ["created_at", "date", "submitted_at", "updated_at"]) ??
+    "";
+
+  return {
+    id: comment.id,
+    mix_id: mixId,
+    mix_title: mixTitle ?? (mixId !== null ? `Mix #${mixId}` : "Unknown mix"),
+    user_id: userId,
+    commenter_name:
+      commenterName ?? (userId !== null ? `User #${userId}` : "Anonymous"),
+    comment_text: commentText,
+    status: parseAdminMixCommentStatus(comment.status),
+    created_at: createdAt,
+  };
+}
+
+function parseAdminMixComments(value: unknown): AdminMixComment[] {
+  if (Array.isArray(value)) {
+    return value.map(parseAdminMixComment);
+  }
+  if (isRecord(value) && Array.isArray(value.results)) {
+    return value.results.map(parseAdminMixComment);
+  }
+  throw new Error("The API returned an invalid mix comment list.");
+}
+
+function parseSocialPlatform(value: unknown): SocialPlatform {
+  if (
+    value === "instagram" ||
+    value === "tiktok" ||
+    value === "facebook" ||
+    value === "youtube"
+  ) {
+    return value;
+  }
+  throw new Error("The API returned an invalid social platform.");
+}
+
+function parseSocialStatsSnapshot(value: unknown): SocialStatsSnapshot {
+  const item = requireRecord(value, "social stats");
+  if (typeof item.id !== "number" || !Number.isInteger(item.id)) {
+    throw new Error("The API returned invalid social stats (id).");
+  }
+  return {
+    id: item.id,
+    platform: parseSocialPlatform(item.platform),
+    followers: requireCount(item, "followers"),
+    views: requireCount(item, "views"),
+    likes: requireCount(item, "likes"),
+    comments: requireCount(item, "comments"),
+    posts: requireCount(item, "posts"),
+    source: optionalStringValue(item, "source") ?? "manual",
+    captured_at: requireString(item, "captured_at"),
+  };
+}
+
+function parseSocialStatsList(value: unknown): SocialStatsSnapshot[] {
+  if (Array.isArray(value)) {
+    return value.map(parseSocialStatsSnapshot);
+  }
+  if (isRecord(value) && Array.isArray(value.results)) {
+    return value.results.map(parseSocialStatsSnapshot);
+  }
+  throw new Error("The API returned an invalid social stats list.");
+}
+
+function parseSocialConnectionStatus(value: unknown): SocialConnectionStatus {
+  const status = requireRecord(value, "social connection status");
+  if (typeof status.connected !== "boolean") {
+    throw new Error("The API returned an invalid social connection status.");
+  }
+  return {
+    connected: status.connected,
+    account_id: optionalStringValue(status, "account_id"),
+    account_name: optionalStringValue(status, "account_name"),
+    connected_at: optionalStringValue(status, "connected_at"),
+    last_synced_at: optionalStringValue(status, "last_synced_at"),
+    last_sync_error: optionalStringValue(status, "last_sync_error"),
+    scopes: optionalStringValue(status, "scopes"),
+  };
+}
+
+function parseAdminChatSender(value: unknown): AdminChatSender {
+  if (value === "user" || value === "admin") {
+    return value;
+  }
+  throw new Error("The API returned an invalid chat message sender.");
+}
+
+function parseAdminChatMessage(value: unknown): AdminChatMessage {
+  const item = requireRecord(value, "chat message");
+  if (
+    typeof item.id !== "number" ||
+    !Number.isInteger(item.id) ||
+    typeof item.user !== "number" ||
+    !Number.isInteger(item.user) ||
+    typeof item.is_read !== "boolean"
+  ) {
+    throw new Error("The API returned invalid chat message data.");
+  }
+
+  return {
+    id: item.id,
+    user: item.user,
+    user_email: optionalStringValue(item, "user_email") ?? `User #${item.user}`,
+    sender: parseAdminChatSender(item.sender),
+    message: requireString(item, "message"),
+    is_read: item.is_read,
+    created_at: requireString(item, "created_at"),
+  };
+}
+
+function parseAdminChatMessages(value: unknown): AdminChatMessage[] {
+  if (Array.isArray(value)) {
+    return value.map(parseAdminChatMessage);
+  }
+  if (isRecord(value) && Array.isArray(value.results)) {
+    return value.results.map(parseAdminChatMessage);
+  }
+  throw new Error("The API returned an invalid chat message list.");
+}
+
+function parseAdminUserAccount(value: unknown): AdminUserAccount {
+  const user = requireRecord(value, "admin user");
+  if (
+    typeof user.id !== "number" ||
+    !Number.isInteger(user.id) ||
+    typeof user.is_active !== "boolean" ||
+    typeof user.is_staff !== "boolean"
+  ) {
+    throw new Error("The API returned invalid user account data.");
+  }
+
+  return {
+    id: user.id,
+    username: requireString(user, "username"),
+    email: typeof user.email === "string" ? user.email : "",
+    first_name: typeof user.first_name === "string" ? user.first_name : "",
+    last_name: typeof user.last_name === "string" ? user.last_name : "",
+    is_active: user.is_active,
+    is_staff: user.is_staff,
+    date_joined: requireString(user, "date_joined"),
+    last_login: requireNullableString(user, "last_login"),
+  };
+}
+
+function parseAdminUserListPage(value: unknown): AdminUserListPage {
+  if (Array.isArray(value)) {
+    const results = value.map(parseAdminUserAccount);
+    return {
+      count: results.length,
+      next: null,
+      previous: null,
+      results,
+    };
+  }
+
+  const page = requireRecord(value, "admin users page");
+  if (!Array.isArray(page.results)) {
+    throw new Error("The API returned an invalid user list.");
+  }
+
+  return {
+    count: requireCount(page, "count"),
+    next: requireNullableString(page, "next"),
+    previous: requireNullableString(page, "previous"),
+    results: page.results.map(parseAdminUserAccount),
+  };
 }
 
 function parseAccessTokenExpiry(access: string): number {
@@ -1182,6 +1678,171 @@ export async function updateAdminSuggestionStatus(
       body: JSON.stringify({ status }),
     }),
     id,
+  );
+}
+
+export async function deleteAdminSuggestion(id: number): Promise<void> {
+  await adminApiRequest(`/admin/suggestions/${id}/`, { method: "DELETE" });
+}
+
+export async function getAdminMixComments(): Promise<AdminMixComment[]> {
+  return parseAdminMixComments(
+    await adminApiRequest("/admin/mix-comments/", { method: "GET" }),
+  );
+}
+
+export async function updateAdminMixCommentStatus(
+  id: number,
+  status: AdminMixCommentStatus,
+): Promise<AdminMixCommentStatus> {
+  const response = await adminApiRequest(`/admin/mix-comments/${id}/`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status }),
+  });
+  if (isRecord(response) && "status" in response) {
+    return parseAdminMixCommentStatus(response.status);
+  }
+  return status;
+}
+
+export async function deleteAdminMixComment(id: number): Promise<void> {
+  await adminApiRequest(`/admin/mix-comments/${id}/`, { method: "DELETE" });
+}
+
+export async function getAdminSocialStats(): Promise<SocialStatsSnapshot[]> {
+  return parseSocialStatsList(
+    await adminApiRequest("/admin/social-stats/", { method: "GET" }),
+  );
+}
+
+export async function createAdminSocialStats(
+  input: SocialStatsInput,
+): Promise<SocialStatsSnapshot> {
+  return parseSocialStatsSnapshot(
+    await adminApiRequest("/admin/social-stats/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    }),
+  );
+}
+
+export async function startSocialConnection(
+  provider: OAuthSocialPlatform,
+): Promise<{ authorization_url: string }> {
+  const response = requireRecord(
+    await adminApiRequest(`/admin/social/${provider}/connect/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    }),
+    `${provider} connect`,
+  );
+  return {
+    authorization_url: requireString(response, "authorization_url"),
+  };
+}
+
+export async function getSocialConnectionStatus(
+  provider: OAuthSocialPlatform,
+): Promise<SocialConnectionStatus> {
+  return parseSocialConnectionStatus(
+    await adminApiRequest(`/admin/social/${provider}/status/`, {
+      method: "GET",
+    }),
+  );
+}
+
+export async function syncSocialStatistics(
+  provider: OAuthSocialPlatform,
+): Promise<SocialSyncResult> {
+  const response = requireRecord(
+    await adminApiRequest(`/admin/social/${provider}/sync/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    }),
+    `${provider} sync`,
+  );
+  return {
+    detail:
+      optionalStringValue(response, "detail") ??
+      `${provider} statistics synchronized.`,
+    source: optionalStringValue(response, "source") ?? provider,
+  };
+}
+
+export async function disconnectSocialAccount(
+  provider: OAuthSocialPlatform,
+): Promise<void> {
+  await adminApiRequest(`/admin/social/${provider}/disconnect/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({}),
+  });
+}
+
+export async function getAdminChatMessages(): Promise<AdminChatMessage[]> {
+  return parseAdminChatMessages(
+    await adminApiRequest("/admin/chat/messages/", { method: "GET" }),
+  );
+}
+
+export async function sendAdminChatMessage(
+  user: number,
+  message: string,
+): Promise<AdminChatMessage> {
+  return parseAdminChatMessage(
+    await adminApiRequest("/admin/chat/messages/send/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user, message }),
+    }),
+  );
+}
+
+export async function getAdminUsers(
+  query: AdminUserListQuery = {},
+): Promise<AdminUserListPage> {
+  const params = new URLSearchParams();
+  if (query.page && query.page > 1) {
+    params.set("page", String(query.page));
+  }
+  if (query.pageSize) {
+    params.set("page_size", String(query.pageSize));
+  }
+  if (query.search && query.search.trim()) {
+    params.set("search", query.search.trim());
+  }
+  if (query.status && query.status !== "all") {
+    params.set("status", query.status);
+  }
+  if (query.role && query.role !== "all") {
+    params.set("role", query.role);
+  }
+
+  const qs = params.toString();
+  const path = qs ? `/admin/users/?${qs}` : "/admin/users/";
+  return parseAdminUserListPage(await adminApiRequest(path, { method: "GET" }));
+}
+
+export async function getAdminUser(id: number): Promise<AdminUserAccount> {
+  return parseAdminUserAccount(
+    await adminApiRequest(`/admin/users/${id}/`, { method: "GET" }),
+  );
+}
+
+export async function updateAdminUserActiveStatus(
+  id: number,
+  isActive: boolean,
+): Promise<AdminUserAccount> {
+  return parseAdminUserAccount(
+    await adminApiRequest(`/admin/users/${id}/`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ is_active: isActive }),
+    }),
   );
 }
 

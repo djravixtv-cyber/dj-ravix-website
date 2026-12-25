@@ -10,8 +10,11 @@ import {
   LogOut,
   Megaphone,
   Menu,
+  MessageCircle,
+  MessagesSquare,
   MessageSquare,
-  RefreshCw,
+  Share2,
+  Users,
   X,
 } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
@@ -20,22 +23,31 @@ import {
   StaleDjangoSessionError,
   type AdminDashboardStats,
 } from "../lib/djangoAuth";
+import AdminAnalyticsOverview from "../components/AdminAnalyticsOverview";
 import AdminAnnouncementManagement from "../components/AdminAnnouncementManagement";
 import AdminEventManagement from "../components/AdminEventManagement";
+import AdminMixCommentManagement from "../components/AdminMixCommentManagement";
 import AdminMixManagement from "../components/AdminMixManagement";
 import AdminBookingsManagement from "../components/AdminBookingsManagement";
 import AdminMessageManagement from "../components/AdminMessageManagement";
+import AdminPrivateChatManagement from "../components/AdminPrivateChatManagement";
+import AdminSocialMediaManagement from "../components/AdminSocialMediaManagement";
 import AdminSuggestionManagement from "../components/AdminSuggestionManagement";
+import AdminUserManagement from "../components/AdminUserManagement";
 import AdminErrorBoundary from "../components/AdminErrorBoundary";
 import "./Admin.css";
 
 type AdminSectionId =
   | "overview"
   | "mixes"
+  | "mix-comments"
   | "events"
   | "bookings"
   | "messages"
+  | "private-chat"
   | "suggestions"
+  | "social-media"
+  | "users"
   | "announcements";
 
 interface AdminSectionConfig {
@@ -62,6 +74,13 @@ const ADMIN_SECTIONS: readonly AdminSectionConfig[] = [
     icon: Disc3,
   },
   {
+    id: "mix-comments",
+    label: "Mix Comments",
+    title: "Mix Comments",
+    subtitle: "Moderate listener comments on DJ Ravix mixes.",
+    icon: MessageCircle,
+  },
+  {
     id: "events",
     label: "Events",
     title: "Events Management",
@@ -83,11 +102,32 @@ const ADMIN_SECTIONS: readonly AdminSectionConfig[] = [
     icon: MessageSquare,
   },
   {
+    id: "private-chat",
+    label: "Private Chat",
+    title: "Private Admin Chat",
+    subtitle: "View private listener conversations and send direct replies.",
+    icon: MessagesSquare,
+  },
+  {
     id: "suggestions",
     label: "Suggestions",
     title: "Mix Suggestions",
     subtitle: "Review customer mix suggestions and update their status.",
     icon: Lightbulb,
+  },
+  {
+    id: "social-media",
+    label: "Social Media",
+    title: "Social Media",
+    subtitle: "Manage social platform connections, syncs, and manual snapshots.",
+    icon: Share2,
+  },
+  {
+    id: "users",
+    label: "Users",
+    title: "User Management",
+    subtitle: "View registered accounts and manage active status.",
+    icon: Users,
   },
   {
     id: "announcements",
@@ -100,6 +140,9 @@ const ADMIN_SECTIONS: readonly AdminSectionConfig[] = [
 
 export default function Admin() {
   const [activeSection, setActiveSection] = useState<AdminSectionId>("overview");
+  const [visitedSections, setVisitedSections] = useState<Set<AdminSectionId>>(
+    () => new Set(["overview"]),
+  );
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [websiteBookingCount, setWebsiteBookingCount] = useState<number | null>(
     null,
@@ -169,6 +212,14 @@ export default function Admin() {
 
   function handleSelectSection(sectionId: AdminSectionId) {
     setActiveSection(sectionId);
+    setVisitedSections((current) => {
+      if (current.has(sectionId)) {
+        return current;
+      }
+      const next = new Set(current);
+      next.add(sectionId);
+      return next;
+    });
     setIsMobileMenuOpen(false);
   }
 
@@ -321,207 +372,15 @@ export default function Admin() {
             aria-hidden={activeSection !== "overview"}
           >
             <AdminErrorBoundary sectionName="Overview">
-              <section className="admin-overview" aria-labelledby="overview-heading">
-              <div className="admin-overview__header">
-                <div>
-                  <h2 id="overview-heading" className="admin-overview__title">
-                    Overview
-                  </h2>
-                  <p className="admin-overview__subtitle">
-                    {currentSection.subtitle}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  className="admin-button"
-                  onClick={() => void fetchDashboardStats()}
-                  disabled={isLoadingStats}
-                >
-                  <RefreshCw size={15} aria-hidden />
-                  <span>{isLoadingStats ? "Refreshing…" : "Refresh stats"}</span>
-                </button>
-              </div>
-
-              {isLoadingStats && !dashboardStats && (
-                <p className="admin-status" role="status">
-                  Loading dashboard statistics…
-                </p>
-              )}
-
-              {statsError && (
-                <div className="admin-alert" role="alert">
-                  <p>Could not load dashboard statistics: {statsError}</p>
-                  <button
-                    type="button"
-                    className="admin-button"
-                    onClick={() => void fetchDashboardStats()}
-                    disabled={isLoadingStats}
-                  >
-                    Retry
-                  </button>
-                </div>
-              )}
-
-              {isLoadingStats && !dashboardStats ? (
-                <div className="admin-stats-grid" aria-hidden="true">
-                  {Array.from({ length: 8 }).map((_, index) => (
-                    <div
-                      key={index}
-                      className="admin-card admin-card--skeleton"
-                    />
-                  ))}
-                </div>
-              ) : (
-                <div className="admin-stats-grid">
-                  <div className="admin-card">
-                    <h2>Total Mixes</h2>
-                    <h3>{dashboardStats?.mixes.total ?? "—"}</h3>
-                    <p>
-                      Published: {dashboardStats?.mixes.published ?? "—"} · Drafts:{" "}
-                      {dashboardStats?.mixes.drafts ?? "—"}
-                    </p>
-                  </div>
-
-                  <div className="admin-card">
-                    <h2>Website Bookings</h2>
-                    <h3>{websiteBookingCount ?? "—"}</h3>
-                    <p>Requests collected from the website booking form</p>
-                  </div>
-
-                  <div className="admin-card">
-                    <h2>Unique Visitors</h2>
-                    <h3>{dashboardStats?.traffic.unique_visitors ?? "—"}</h3>
-                    <p>
-                      Page views: {dashboardStats?.traffic.page_views ?? "—"} ·
-                      Last 7 days:{" "}
-                      {dashboardStats?.traffic.unique_visitors_last_7_days ?? "—"}
-                    </p>
-                  </div>
-
-                  <div className="admin-card">
-                    <h2>Events</h2>
-                    <h3>{dashboardStats?.events.total ?? "—"}</h3>
-                    <p>
-                      Published: {dashboardStats?.events.published ?? "—"} ·
-                      Drafts: {dashboardStats?.events.drafts ?? "—"}
-                    </p>
-                  </div>
-
-                  <div className="admin-card">
-                    <h2>Suggestions</h2>
-                    <h3>{dashboardStats?.suggestions.total ?? "—"}</h3>
-                    <p>
-                      New: {dashboardStats?.suggestions.new ?? "—"} · Reviewed:{" "}
-                      {dashboardStats?.suggestions.reviewed ?? "—"}
-                    </p>
-                  </div>
-
-                  <div className="admin-card">
-                    <h2>Subscribers</h2>
-                    <h3>{dashboardStats?.subscribers.total ?? "—"}</h3>
-                    <p>
-                      Today: {dashboardStats?.subscribers.today ?? "—"} · Last 7
-                      days: {dashboardStats?.subscribers.last_7_days ?? "—"}
-                    </p>
-                  </div>
-
-                  <div className="admin-card">
-                    <h2>Mix Engagement</h2>
-                    <h3>{dashboardStats?.traffic.mix_plays ?? "—"} plays</h3>
-                    <p>
-                      Downloads: {dashboardStats?.traffic.mix_downloads ?? "—"}
-                    </p>
-                  </div>
-
-                  <div className="admin-card">
-                    <h2>Most Played Mix</h2>
-                    {dashboardStats?.top_mixes[0] ? (
-                      <>
-                        <h3>{dashboardStats.top_mixes[0]["mix__title"]}</h3>
-                        <p>{dashboardStats.top_mixes[0].plays} plays</p>
-                      </>
-                    ) : (
-                      <h3>{dashboardStats ? "No play data" : "—"}</h3>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              <div className="admin-quick-links">
-                <h2>Quick Links</h2>
-                <div className="admin-quick-links__list">
-                  <button
-                    type="button"
-                    className="admin-quick-link"
-                    onClick={() => handleSelectSection("mixes")}
-                  >
-                    <Disc3 size={16} aria-hidden />
-                    <span>Manage Mixes</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="admin-quick-link"
-                    onClick={() => handleSelectSection("events")}
-                  >
-                    <CalendarDays size={16} aria-hidden />
-                    <span>Manage Events</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="admin-quick-link"
-                    onClick={() => handleSelectSection("bookings")}
-                  >
-                    <CalendarCheck size={16} aria-hidden />
-                    <span>Open Bookings</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="admin-quick-link"
-                    onClick={() => handleSelectSection("messages")}
-                  >
-                    <MessageSquare size={16} aria-hidden />
-                    <span>Customer Messages</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="admin-quick-link"
-                    onClick={() => handleSelectSection("suggestions")}
-                  >
-                    <Lightbulb size={16} aria-hidden />
-                    <span>Mix Suggestions</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="admin-quick-link"
-                    onClick={() => handleSelectSection("announcements")}
-                  >
-                    <Megaphone size={16} aria-hidden />
-                    <span>Send Announcement</span>
-                  </button>
-
-                  <a
-                    href="https://analytics.google.com"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="admin-quick-link"
-                  >
-                    <ExternalLink size={16} aria-hidden />
-                    <span>Open Google Analytics</span>
-                  </a>
-
-                  <a href="/" className="admin-quick-link">
-                    <Globe size={16} aria-hidden />
-                    <span>View Website</span>
-                  </a>
-                </div>
-              </div>
-            </section>
+              <AdminAnalyticsOverview
+                dashboardStats={dashboardStats}
+                isLoadingStats={isLoadingStats}
+                statsError={statsError}
+                websiteBookingCount={websiteBookingCount}
+                onRefreshStats={handleStatsRefresh}
+                onWebsiteCountChange={handleWebsiteBookingCountChange}
+                onSelectSection={handleSelectSection}
+              />
             </AdminErrorBoundary>
           </div>
 
@@ -530,9 +389,23 @@ export default function Admin() {
             hidden={activeSection !== "mixes"}
             aria-hidden={activeSection !== "mixes"}
           >
-            <AdminErrorBoundary sectionName="Mix Management">
-              <AdminMixManagement onMixesChanged={handleStatsRefresh} />
-            </AdminErrorBoundary>
+            {visitedSections.has("mixes") && (
+              <AdminErrorBoundary sectionName="Mix Management">
+                <AdminMixManagement onMixesChanged={handleStatsRefresh} />
+              </AdminErrorBoundary>
+            )}
+          </div>
+
+          <div
+            className="admin-panel"
+            hidden={activeSection !== "mix-comments"}
+            aria-hidden={activeSection !== "mix-comments"}
+          >
+            {visitedSections.has("mix-comments") && (
+              <AdminErrorBoundary sectionName="Mix Comments">
+                <AdminMixCommentManagement />
+              </AdminErrorBoundary>
+            )}
           </div>
 
           <div
@@ -540,9 +413,11 @@ export default function Admin() {
             hidden={activeSection !== "events"}
             aria-hidden={activeSection !== "events"}
           >
-            <AdminErrorBoundary sectionName="Events Management">
-              <AdminEventManagement onEventsChanged={handleStatsRefresh} />
-            </AdminErrorBoundary>
+            {visitedSections.has("events") && (
+              <AdminErrorBoundary sectionName="Events Management">
+                <AdminEventManagement onEventsChanged={handleStatsRefresh} />
+              </AdminErrorBoundary>
+            )}
           </div>
 
           <div
@@ -550,11 +425,13 @@ export default function Admin() {
             hidden={activeSection !== "bookings"}
             aria-hidden={activeSection !== "bookings"}
           >
-            <AdminErrorBoundary sectionName="Bookings">
-              <AdminBookingsManagement
-                onWebsiteCountChange={handleWebsiteBookingCountChange}
-              />
-            </AdminErrorBoundary>
+            {visitedSections.has("bookings") && (
+              <AdminErrorBoundary sectionName="Bookings">
+                <AdminBookingsManagement
+                  onWebsiteCountChange={handleWebsiteBookingCountChange}
+                />
+              </AdminErrorBoundary>
+            )}
           </div>
 
           <div
@@ -562,9 +439,23 @@ export default function Admin() {
             hidden={activeSection !== "messages"}
             aria-hidden={activeSection !== "messages"}
           >
-            <AdminErrorBoundary sectionName="Customer Messages">
-              <AdminMessageManagement />
-            </AdminErrorBoundary>
+            {visitedSections.has("messages") && (
+              <AdminErrorBoundary sectionName="Customer Messages">
+                <AdminMessageManagement />
+              </AdminErrorBoundary>
+            )}
+          </div>
+
+          <div
+            className="admin-panel"
+            hidden={activeSection !== "private-chat"}
+            aria-hidden={activeSection !== "private-chat"}
+          >
+            {visitedSections.has("private-chat") && (
+              <AdminErrorBoundary sectionName="Private Admin Chat">
+                <AdminPrivateChatManagement />
+              </AdminErrorBoundary>
+            )}
           </div>
 
           <div
@@ -572,9 +463,37 @@ export default function Admin() {
             hidden={activeSection !== "suggestions"}
             aria-hidden={activeSection !== "suggestions"}
           >
-            <AdminErrorBoundary sectionName="Mix Suggestions">
-              <AdminSuggestionManagement />
-            </AdminErrorBoundary>
+            {visitedSections.has("suggestions") && (
+              <AdminErrorBoundary sectionName="Mix Suggestions">
+                <AdminSuggestionManagement
+                  onSuggestionsChanged={handleStatsRefresh}
+                />
+              </AdminErrorBoundary>
+            )}
+          </div>
+
+          <div
+            className="admin-panel"
+            hidden={activeSection !== "social-media"}
+            aria-hidden={activeSection !== "social-media"}
+          >
+            {visitedSections.has("social-media") && (
+              <AdminErrorBoundary sectionName="Social Media">
+                <AdminSocialMediaManagement />
+              </AdminErrorBoundary>
+            )}
+          </div>
+
+          <div
+            className="admin-panel"
+            hidden={activeSection !== "users"}
+            aria-hidden={activeSection !== "users"}
+          >
+            {visitedSections.has("users") && (
+              <AdminErrorBoundary sectionName="User Management">
+                <AdminUserManagement />
+              </AdminErrorBoundary>
+            )}
           </div>
 
           <div
@@ -582,9 +501,11 @@ export default function Admin() {
             hidden={activeSection !== "announcements"}
             aria-hidden={activeSection !== "announcements"}
           >
-            <AdminErrorBoundary sectionName="Announcements">
-              <AdminAnnouncementManagement />
-            </AdminErrorBoundary>
+            {visitedSections.has("announcements") && (
+              <AdminErrorBoundary sectionName="Announcements">
+                <AdminAnnouncementManagement />
+              </AdminErrorBoundary>
+            )}
           </div>
         </main>
       </div>

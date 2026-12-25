@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  deleteAdminSuggestion,
   getAdminSuggestions,
   StaleDjangoSessionError,
   updateAdminSuggestionStatus,
@@ -8,10 +9,15 @@ import {
 } from "../lib/djangoAuth";
 import "./AdminSuggestionManagement.css";
 
+interface AdminSuggestionManagementProps {
+  onSuggestionsChanged?: () => void;
+}
+
 const SUGGESTION_FILTER_STATUSES: AdminSuggestionStatus[] = [
   "new",
   "reviewed",
   "accepted",
+  "rejected",
 ];
 
 const SUGGESTION_UPDATE_STATUSES: AdminSuggestionStatus[] = [
@@ -30,7 +36,9 @@ function statusLabel(status: AdminSuggestionStatus): string {
   return status;
 }
 
-export default function AdminSuggestionManagement() {
+export default function AdminSuggestionManagement({
+  onSuggestionsChanged,
+}: AdminSuggestionManagementProps = {}) {
   const [suggestions, setSuggestions] = useState<AdminSuggestion[]>([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -138,12 +146,46 @@ export default function AdminSuggestionManagement() {
       );
       setStatusDraft(updatedStatus);
       setNotice("Suggestion status updated.");
+      onSuggestionsChanged?.();
     } catch (error) {
       if (!(error instanceof StaleDjangoSessionError)) {
         setOperationError(
           error instanceof Error
             ? error.message
             : "Could not update suggestion status.",
+        );
+      }
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function handleDeleteSuggestion(suggestion: AdminSuggestion) {
+    if (
+      !window.confirm(
+        `Delete suggestion “${suggestion.title}”? This cannot be undone.`,
+      )
+    ) {
+      return;
+    }
+
+    setIsSaving(true);
+    setOperationError(null);
+    setNotice(null);
+    try {
+      await deleteAdminSuggestion(suggestion.id);
+      if (selectedSuggestion?.id === suggestion.id) {
+        setSelectedSuggestion(null);
+      }
+      setNotice(`“${suggestion.title}” was deleted.`);
+      await refreshSuggestions();
+      onSuggestionsChanged?.();
+    } catch (error) {
+      if (!(error instanceof StaleDjangoSessionError)) {
+        setOperationError(
+          error instanceof Error
+            ? error.message
+            : "Could not delete suggestion.",
         );
       }
     } finally {
@@ -388,6 +430,14 @@ export default function AdminSuggestionManagement() {
                 }
               >
                 {isSaving ? "Saving…" : "Save status"}
+              </button>
+              <button
+                type="button"
+                className="suggestion-management__button suggestion-management__button--danger"
+                onClick={() => void handleDeleteSuggestion(selectedSuggestion)}
+                disabled={isSaving}
+              >
+                Delete
               </button>
             </div>
           </section>

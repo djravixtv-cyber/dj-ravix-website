@@ -145,6 +145,40 @@ function statusLabel(status: AdminBookingStatus | null): string {
   return status ?? "Not tracked";
 }
 
+function formatKenyanWhatsAppPhone(phone: string): string | null {
+  const digits = phone.replace(/\D/g, "");
+  if (!digits) {
+    return null;
+  }
+
+  let formatted = digits;
+  if (digits.startsWith("0") && digits.length >= 2) {
+    formatted = `254${digits.slice(1)}`;
+  } else if (digits.startsWith("7") || digits.startsWith("1")) {
+    formatted = `254${digits}`;
+  } else if (digits.startsWith("254")) {
+    formatted = digits;
+  }
+
+  return formatted.length >= 9 ? formatted : null;
+}
+
+function buildWhatsAppBookingUrl(booking: BookingEntry): string | null {
+  const phone = formatKenyanWhatsAppPhone(booking.phone);
+  if (!phone) {
+    return null;
+  }
+
+  const message =
+    `Hello ${booking.name}, this is DJ RAVIX regarding your booking.\n\n` +
+    `Event: ${booking.eventType}\n` +
+    `Date: ${booking.eventDate}\n` +
+    `Location: ${booking.location}\n\n` +
+    `Thank you for choosing DJ RAVIX!`;
+
+  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+}
+
 export default function AdminBookingsManagement({
   onWebsiteCountChange,
 }: AdminBookingsManagementProps) {
@@ -497,41 +531,68 @@ export default function AdminBookingsManagement({
               <p>{selectedBooking.details ?? "No additional details provided."}</p>
             </div>
 
-            {selectedBooking.source === "Android App" && (
-              <div className="booking-details__status-edit">
-                <label>
-                  Update status
-                  <select
-                    value={statusDraft}
-                    onChange={(event) => {
-                      const status = BOOKING_STATUSES.find(
-                        (candidate) => candidate === event.target.value,
-                      );
-                      if (status) {
-                        setStatusDraft(status);
+            {selectedBooking.source === "Android App" && (() => {
+              const whatsAppUrl = buildWhatsAppBookingUrl(selectedBooking);
+              return (
+                <>
+                  <div className="booking-details__contact">
+                    {whatsAppUrl ? (
+                      <a
+                        href={whatsAppUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="booking-management__button booking-management__button--whatsapp"
+                      >
+                        Contact on WhatsApp
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        className="booking-management__button"
+                        disabled
+                        title="This booking has no valid phone number for WhatsApp."
+                      >
+                        Contact on WhatsApp (Invalid phone)
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="booking-details__status-edit">
+                    <label>
+                      Update status
+                      <select
+                        value={statusDraft}
+                        onChange={(event) => {
+                          const status = BOOKING_STATUSES.find(
+                            (candidate) => candidate === event.target.value,
+                          );
+                          if (status) {
+                            setStatusDraft(status);
+                          }
+                        }}
+                        disabled={isSavingStatus}
+                      >
+                        {BOOKING_STATUSES.map((status) => (
+                          <option key={status} value={status}>
+                            {status}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <button
+                      type="button"
+                      className="booking-management__button booking-management__button--primary"
+                      onClick={() => void saveBookingStatus()}
+                      disabled={
+                        isSavingStatus || statusDraft === selectedBooking.status
                       }
-                    }}
-                    disabled={isSavingStatus}
-                  >
-                    {BOOKING_STATUSES.map((status) => (
-                      <option key={status} value={status}>
-                        {status}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button
-                  type="button"
-                  className="booking-management__button booking-management__button--primary"
-                  onClick={() => void saveBookingStatus()}
-                  disabled={
-                    isSavingStatus || statusDraft === selectedBooking.status
-                  }
-                >
-                  {isSavingStatus ? "Saving…" : "Save status"}
-                </button>
-              </div>
-            )}
+                    >
+                      {isSavingStatus ? "Saving…" : "Save status"}
+                    </button>
+                  </div>
+                </>
+              );
+            })()}
           </section>
         </div>
       )}
