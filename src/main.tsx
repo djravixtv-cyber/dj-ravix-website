@@ -7,6 +7,7 @@ import "./index.css";
 import App from "./App";
 import Admin from "./pages/Admin";
 import Login from "./pages/Login";
+import Download from "./pages/Download";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { AuthProvider } from "./auth/AuthProvider";
 
@@ -16,6 +17,8 @@ createRoot(document.getElementById("root")!).render(
       <AuthProvider>
         <Routes>
           <Route path="/" element={<App />} />
+
+          <Route path="/download" element={<Download />} />
 
           <Route path="/login" element={<Login />} />
 

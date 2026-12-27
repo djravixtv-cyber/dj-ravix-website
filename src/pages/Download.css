@@ -1,0 +1,333 @@
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap');
+
+.download-page {
+  min-height: 100vh;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  color: #f4f7ff;
+  background: #070912;
+  font-family: Inter, sans-serif;
+  padding: 0 7%;
+}
+
+.download-glow {
+  position: absolute;
+  width: 430px;
+  height: 430px;
+  border-radius: 50%;
+  filter: blur(120px);
+  opacity: .18;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.download-glow-one {
+  background: #00d9ff;
+  top: 80px;
+  left: -220px;
+}
+
+.download-glow-two {
+  background: #8b35ff;
+  top: 300px;
+  right: -230px;
+}
+
+.download-header {
+  max-width: 1180px;
+  margin: auto;
+  height: 92px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(255,255,255,.09);
+}
+
+.download-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: white;
+  text-decoration: none;
+  font-family: Orbitron, sans-serif;
+  font-size: 15px;
+  letter-spacing: 1px;
+}
+
+.download-brand img {
+  width: 43px;
+  height: 43px;
+  object-fit: contain;
+}
+
+.download-brand strong {
+  color: #00d9ff;
+}
+
+.download-version {
+  color: #00d9ff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  border: 1px solid rgba(0,217,255,.3);
+  border-radius: 30px;
+  padding: 9px 14px;
+}
+
+.download-hero {
+  max-width: 850px;
+  margin: auto;
+  text-align: center;
+  padding: 85px 0 75px;
+}
+
+.download-logo-wrap {
+  width: 112px;
+  height: 112px;
+  margin: 0 auto 27px;
+  padding: 10px;
+  border: 1px solid rgba(0,217,255,.45);
+  border-radius: 30px;
+  background: rgba(0,217,255,.06);
+  box-shadow: 0 0 45px rgba(0,217,255,.14);
+}
+
+.download-logo-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.download-eyebrow {
+  color: #00d9ff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 4px;
+}
+
+.download-hero h1 {
+  margin: 20px 0;
+  font-family: Orbitron, sans-serif;
+  font-size: clamp(32px, 6vw, 62px);
+  line-height: 1.17;
+  font-weight: 900;
+  letter-spacing: -2px;
+}
+
+.download-hero h1 span {
+  display: block;
+  color: #00d9ff;
+  text-shadow: 0 0 28px rgba(0,217,255,.3);
+}
+
+.download-description {
+  max-width: 600px;
+  margin: 0 auto;
+  color: #aab1c5;
+  font-size: 15px;
+  line-height: 1.9;
+}
+
+.download-actions {
+  max-width: 440px;
+  margin: 35px auto 0;
+  display: grid;
+  gap: 12px;
+}
+
+.download-primary,
+.download-secondary,
+.download-copy {
+  min-height: 62px;
+  border-radius: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  cursor: pointer;
+  text-decoration: none;
+  font-family: Inter, sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  transition: .2s ease;
+}
+
+.download-primary {
+  color: #041018;
+  background: linear-gradient(110deg, #00d9ff, #72f5ff);
+  box-shadow: 0 8px 35px rgba(0,217,255,.2);
+}
+
+.download-primary:hover,
+.download-secondary:hover,
+.download-copy:hover {
+  transform: translateY(-2px);
+}
+
+.download-primary span:last-child {
+  display: grid;
+  gap: 5px;
+}
+
+.download-primary small {
+  font-size: 10px;
+  font-weight: 600;
+  opacity: .7;
+  letter-spacing: .5px;
+}
+
+.download-icon {
+  font-size: 27px;
+}
+
+.download-secondary {
+  color: #00d9ff;
+  background: rgba(0,217,255,.07);
+  border: 1px solid rgba(0,217,255,.38);
+}
+
+.download-copy {
+  min-height: 48px;
+  color: #aab1c5;
+  background: transparent;
+  border: 1px solid rgba(255,255,255,.12);
+}
+
+.download-message {
+  color: #65f2c2;
+  font-size: 12px;
+  margin-top: 14px;
+}
+
+.download-features {
+  display: flex;
+  justify-content: center;
+  gap: 42px;
+  margin-top: 55px;
+}
+
+.download-features div {
+  display: grid;
+  gap: 9px;
+  color: #aab1c5;
+  font-size: 9px;
+  letter-spacing: 2px;
+}
+
+.download-features span {
+  color: #00d9ff;
+  font-size: 25px;
+}
+
+.download-instructions {
+  max-width: 1050px;
+  margin: 0 auto;
+  padding: 55px 0 85px;
+  text-align: center;
+  border-top: 1px solid rgba(255,255,255,.09);
+}
+
+.download-instructions h2 {
+  font-family: Orbitron, sans-serif;
+  font-size: clamp(19px, 3vw, 27px);
+  margin: 15px 0 38px;
+}
+
+.download-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  text-align: left;
+}
+
+.download-steps article {
+  padding: 25px;
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 16px;
+  background: rgba(255,255,255,.025);
+}
+
+.download-steps article > span {
+  color: #00d9ff;
+  font-family: Orbitron, sans-serif;
+  font-size: 22px;
+}
+
+.download-steps h3 {
+  font-size: 16px;
+  margin: 18px 0 9px;
+}
+
+.download-steps p {
+  color: #929bb1;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.download-footer {
+  max-width: 1180px;
+  min-height: 100px;
+  margin: auto;
+  border-top: 1px solid rgba(255,255,255,.09);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  color: #788198;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.download-footer p {
+  color: white;
+  font-family: Orbitron, sans-serif;
+  font-weight: 800;
+}
+
+.download-footer a {
+  color: #00d9ff;
+  text-decoration: none;
+  font-weight: 800;
+}
+
+@media (max-width: 650px) {
+  .download-page {
+    padding: 0 20px;
+  }
+
+  .download-header {
+    height: 75px;
+  }
+
+  .download-brand {
+    font-size: 12px;
+  }
+
+  .download-brand img {
+    width: 36px;
+    height: 36px;
+  }
+
+  .download-hero {
+    padding: 65px 0 55px;
+  }
+
+  .download-hero h1 {
+    letter-spacing: -1px;
+  }
+
+  .download-features {
+    gap: 25px;
+  }
+
+  .download-steps {
+    grid-template-columns: 1fr;
+  }
+
+  .download-footer {
+    padding: 22px 0;
+    flex-wrap: wrap;
+  }
+}
