@@ -99,18 +99,6 @@ export default function AdminPrivateChatManagement() {
     );
   }, [messages]);
 
-  useEffect(() => {
-    if (conversations.length === 0) {
-      setSelectedUserId(null);
-      return;
-    }
-    if (
-      selectedUserId === null ||
-      !conversations.some((conv) => conv.userId === selectedUserId)
-    ) {
-      setSelectedUserId(conversations[0].userId);
-    }
-  }, [conversations, selectedUserId]);
 
   const filteredConversations = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
@@ -129,7 +117,9 @@ export default function AdminPrivateChatManagement() {
 
   const activeConversation = useMemo(
     () =>
-      conversations.find((conv) => conv.userId === selectedUserId) ?? null,
+      conversations.find((conv) => conv.userId === selectedUserId) ??
+      conversations[0] ??
+      null,
     [conversations, selectedUserId],
   );
 

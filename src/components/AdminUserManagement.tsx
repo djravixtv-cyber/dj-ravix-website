@@ -3,10 +3,12 @@ import { RefreshCw } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import {
   getAdminUser,
+  getAdminUserActivity,
   getAdminUsers,
   StaleDjangoSessionError,
   updateAdminUserActiveStatus,
   type AdminUserAccount,
+  type AdminUserActivity,
 } from "../lib/djangoAuth";
 import "./AdminUserManagement.css";
 
@@ -21,6 +23,23 @@ function formatDateTime(value: string | null): string {
   }
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+}
+
+function formatDuration(totalSeconds: number): string {
+  const seconds = Math.max(0, Math.floor(totalSeconds));
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const remainingSeconds = seconds % 60;
+
+  if (hours > 0) {
+    return `${hours}h ${minutes}m`;
+  }
+
+  if (minutes > 0) {
+    return `${minutes}m ${remainingSeconds}s`;
+  }
+
+  return `${remainingSeconds}s`;
 }
 
 export default function AdminUserManagement() {
@@ -44,6 +63,11 @@ export default function AdminUserManagement() {
   const [selectedUser, setSelectedUser] = useState<AdminUserAccount | null>(
     null,
   );
+  const [userActivity, setUserActivity] = useState<AdminUserActivity | null>(
+  null,
+);
+const [isLoadingActivity, setIsLoadingActivity] = useState(false);
+const [activityError, setActivityError] = useState<string | null>(null);
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -76,6 +100,56 @@ export default function AdminUserManagement() {
   useEffect(() => {
     void Promise.resolve().then(refreshUsers);
   }, [refreshUsers]);
+
+  useEffect(() => {
+  if (!selectedUser) {
+    setUserActivity(null);
+    setActivityError(null);
+    setIsLoadingActivity(false);
+    return;
+  }
+
+  const userId = selectedUser.id;
+  let isCurrent = true;
+
+  setUserActivity(null);
+  setActivityError(null);
+  setIsLoadingActivity(true);
+
+  async function loadActivity() {
+    try {
+      const activity = await getAdminUserActivity(userId);
+
+      if (isCurrent) {
+        setUserActivity(activity);
+        setActivityError(null);
+      }
+    } catch (error) {
+      if (isCurrent && !(error instanceof StaleDjangoSessionError)) {
+        setActivityError(
+          error instanceof Error
+            ? error.message
+            : "Could not load app activity.",
+        );
+      }
+    } finally {
+      if (isCurrent) {
+        setIsLoadingActivity(false);
+      }
+    }
+  }
+
+  void loadActivity();
+
+  const intervalId = window.setInterval(() => {
+    void loadActivity();
+  }, 20000);
+
+  return () => {
+    isCurrent = false;
+    window.clearInterval(intervalId);
+  };
+}, [selectedUser?.id]);
 
   useEffect(() => {
     if (!selectedUser) {
@@ -492,6 +566,82 @@ export default function AdminUserManagement() {
               <dt>Last Login</dt>
               <dd>{formatDateTime(selectedUser.last_login)}</dd>
             </dl>
+
+            <section
+  className="user-activity"
+  aria-labelledby="user-activity-title"
+>
+  <div className="user-activity__heading">
+    <h4 id="user-activity-title">App Activity</h4>
+
+    {userActivity && (
+      <span
+        className={`user-management__badge ${
+          userActivity.is_online
+            ? "user-management__badge--active"
+            : "user-management__badge--inactive"
+        }`}
+      >
+        {userActivity.is_online ? "Online" : "Offline"}
+      </span>
+    )}
+  </div>
+
+  {isLoadingActivity && !userActivity && (
+    <p className="user-activity__message">Loading app activity…</p>
+  )}
+
+  {activityError && (
+    <p className="user-activity__error" role="alert">
+      {activityError}
+    </p>
+  )}
+
+  {userActivity && (
+    <>
+      <dl className="user-activity__summary">
+        <dt>Last Active</dt>
+        <dd>{formatDateTime(userActivity.last_active)}</dd>
+
+        <dt>Last Offline</dt>
+        <dd>{formatDateTime(userActivity.last_offline)}</dd>
+
+        <dt>Total Sessions</dt>
+        <dd>{userActivity.total_sessions}</dd>
+
+        <dt>Total Time Spent</dt>
+        <dd>{formatDuration(userActivity.total_time_seconds)}</dd>
+      </dl>
+
+      <div className="user-activity__history">
+        <h5>Session History</h5>
+
+        {userActivity.sessions.length === 0 ? (
+          <p>No app sessions recorded yet.</p>
+        ) : (
+          <ol>
+            {userActivity.sessions.map((session) => (
+              <li key={session.session_id}>
+                <strong>
+                  Started: {formatDateTime(session.started_at)}
+                </strong>
+                <span>
+                  Ended: {formatDateTime(session.ended_at)}
+                </span>
+                <span>
+                  Duration: {formatDuration(session.duration_seconds)}
+                </span>
+                {session.end_reason && (
+                  <span>End reason: {session.end_reason}</span>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    </>
+  )}
+</section>
 
             <div className="user-details__footer">
               <button

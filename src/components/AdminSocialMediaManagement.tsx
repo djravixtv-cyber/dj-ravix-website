@@ -216,15 +216,15 @@ export default function AdminSocialMediaManagement() {
     }
 
     if (oauthStatus === "success") {
-      setNotice(
+      const successMessage =
         oauthMessage ||
-          `${oauthPlatform ? oauthPlatform.toUpperCase() : "Social"} account connected.`,
-      );
-      void refreshAll();
+        `${oauthPlatform ? oauthPlatform.toUpperCase() : "Social"} account connected.`;
+      window.setTimeout(() => setNotice(successMessage), 0);
+      void Promise.resolve().then(refreshAll);
     } else if (oauthStatus === "error") {
-      setOperationError(
-        oauthMessage || "Social account OAuth connection failed.",
-      );
+      const errorMessage =
+        oauthMessage || "Social account OAuth connection failed.";
+      window.setTimeout(() => setOperationError(errorMessage), 0);
     }
 
     const cleanUrl = `${window.location.pathname}${window.location.hash}`;
@@ -365,9 +365,10 @@ export default function AdminSocialMediaManagement() {
         return;
       }
 
-      const startedAt = Date.now();
+      let elapsedChecks = 0;
       oauthPollRef.current = window.setInterval(() => {
-        const timedOut = Date.now() - startedAt > 5 * 60 * 1000;
+        elapsedChecks += 1;
+        const timedOut = elapsedChecks >= 500;
         if (popup.closed || timedOut) {
           stopOAuthPolling();
           void finalizeOAuthCheck(provider);
@@ -458,7 +459,7 @@ export default function AdminSocialMediaManagement() {
           disabled={isLoading || busyProvider !== null || isSavingSnapshot}
         >
           <RefreshCw size={15} aria-hidden />
-          <span>{isLoading ? "Refreshing…" : "Refresh"}</span>
+          <span>{isLoading ? "Refreshingâ€¦" : "Refresh"}</span>
         </button>
       </div>
 
@@ -475,7 +476,7 @@ export default function AdminSocialMediaManagement() {
 
       {isLoading && snapshots.length === 0 && (
         <p className="social-management__loading" role="status">
-          Loading social media statistics…
+          Loading social media statisticsâ€¦
         </p>
       )}
 
@@ -555,7 +556,7 @@ export default function AdminSocialMediaManagement() {
                   <div>
                     <span>Engagement</span>
                     <strong>
-                      {engagement !== null ? formatNumber(engagement) : "—"}
+                      {engagement !== null ? formatNumber(engagement) : "â€”"}
                     </strong>
                   </div>
                   <div>
@@ -605,7 +606,7 @@ export default function AdminSocialMediaManagement() {
                         disabled={isBusy || busyProvider !== null}
                       >
                         <Link2 size={14} aria-hidden />
-                        <span>{isBusy ? "Connecting…" : "Connect"}</span>
+                        <span>{isBusy ? "Connectingâ€¦" : "Connect"}</span>
                       </button>
                     ) : (
                       <>
@@ -616,7 +617,7 @@ export default function AdminSocialMediaManagement() {
                           disabled={isBusy || busyProvider !== null}
                         >
                           <RefreshCw size={14} aria-hidden />
-                          <span>{isBusy ? "Syncing…" : "Sync"}</span>
+                          <span>{isBusy ? "Syncingâ€¦" : "Sync"}</span>
                         </button>
                         <button
                           type="button"
@@ -696,7 +697,7 @@ export default function AdminSocialMediaManagement() {
             disabled={isSavingSnapshot}
           >
             <Save size={15} aria-hidden />
-            <span>{isSavingSnapshot ? "Saving…" : "Save Snapshot"}</span>
+            <span>{isSavingSnapshot ? "Savingâ€¦" : "Save Snapshot"}</span>
           </button>
         </div>
       </form>

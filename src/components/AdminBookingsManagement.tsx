@@ -3,13 +3,14 @@ import {
   getAdminBookings,
   getAdminWebsiteBookings,
   updateAdminBookingStatus,
+  updateAdminWebsiteBookingStatus,
   type AdminBooking,
   type AdminBookingStatus,
 } from "../lib/djangoAuth";
 import "./AdminBookingsManagement.css";
 
 interface WebsiteBooking {
-  id: number | string;
+  id: number;
   name: string | null;
   email: string | null;
   phone: string | null;
@@ -18,6 +19,7 @@ interface WebsiteBooking {
   location: string | null;
   details: string | null;
   createdAt: string | null;
+  status: AdminBookingStatus;
 }
 
 interface BookingEntry {
@@ -54,6 +56,15 @@ function optionalString(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value : null;
 }
 
+function isBookingStatus(value: unknown): value is AdminBookingStatus {
+  return (
+    value === "pending" ||
+    value === "confirmed" ||
+    value === "cancelled" ||
+    value === "completed"
+  );
+}
+
 function parseWebsiteBookings(value: unknown): WebsiteBooking[] {
   if (!Array.isArray(value)) {
     throw new Error("The API returned an invalid website bookings list.");
@@ -62,26 +73,32 @@ function parseWebsiteBookings(value: unknown): WebsiteBooking[] {
   return value.map((value) => {
     if (
       !isRecord(value) ||
-      (typeof value.id !== "number" && typeof value.id !== "string")
+      typeof value.id !== "number" ||
+      !Number.isSafeInteger(value.id) ||
+      value.id <= 0 ||
+      !isBookingStatus(value.status)
     ) {
-      throw new Error("The API returned a website booking without a valid id.");
+      throw new Error("The API returned a website booking with invalid data.");
     }
 
     const message = optionalString(value.message);
     const messageLines = message?.split(/\r?\n/) ?? [];
     let location: string | null = null;
     let eventDate: string | null = null;
+
     const detailLines = messageLines.filter((line) => {
       const locationMatch = line.match(/^[ \t]*Location:[ \t]*(.*)$/);
       if (locationMatch) {
         location = optionalString(locationMatch[1]);
         return false;
       }
+
       const dateMatch = line.match(/^[ \t]*Date:[ \t]*(.*)$/);
       if (dateMatch) {
         eventDate = optionalString(dateMatch[1]);
         return false;
       }
+
       return true;
     });
 
@@ -95,6 +112,7 @@ function parseWebsiteBookings(value: unknown): WebsiteBooking[] {
       location,
       details: optionalString(detailLines.join("\n")),
       createdAt: optionalString(value.created_at),
+      status: value.status,
     };
   });
 }
@@ -103,7 +121,7 @@ function toWebsiteEntry(booking: WebsiteBooking): BookingEntry {
   return {
     key: `website-${booking.id}`,
     source: "Website",
-    backendId: null,
+    backendId: booking.id,
     name: booking.name ?? "Name unavailable",
     email: booking.email,
     phone: booking.phone ?? "Phone unavailable",
@@ -111,7 +129,7 @@ function toWebsiteEntry(booking: WebsiteBooking): BookingEntry {
     eventDate: booking.eventDate ?? "Not provided",
     location: booking.location ?? "Not provided",
     details: booking.details,
-    status: null,
+    status: booking.status,
     createdAt: booking.createdAt,
   };
 }
@@ -285,34 +303,62 @@ export default function AdminBookingsManagement({
   }
 
   async function saveBookingStatus() {
-    if (
-      !selectedBooking ||
-      selectedBooking.source !== "Android App" ||
-      selectedBooking.backendId === null
-    ) {
+    if (!selectedBooking || selectedBooking.backendId === null) {
       return;
     }
+
+    const booking = selectedBooking;
+
+    const backendId = booking.backendId;
+
+if (backendId === null) {
+  return;
+}
 
     setIsSavingStatus(true);
     setOperationError(null);
     setNotice(null);
+
     try {
-      const updatedStatus = await updateAdminBookingStatus(
-        selectedBooking.backendId,
-        statusDraft,
-      );
-      setAndroidBookings((current) =>
-        current.map((booking) =>
-          booking.id === selectedBooking.backendId
-            ? { ...booking, status: updatedStatus }
-            : booking,
-        ),
-      );
+      if (booking.source === "Website") {
+        const updatedStatus = await updateAdminWebsiteBookingStatus(
+  backendId,
+  statusDraft,
+);
+
+        setWebsiteBookings((current) =>
+          current.map((item) =>
+            item.id === booking.backendId
+              ? { ...item, status: updatedStatus }
+              : item,
+          ),
+        );
+
+        setNotice("Website booking status updated.");
+        await refreshWebsiteBookings();
+      } else {
+        const updatedStatus = await updateAdminBookingStatus(
+   backendId,
+  statusDraft,
+);
+
+        setAndroidBookings((current) =>
+          current.map((item) =>
+            item.id === booking.backendId
+              ? { ...item, status: updatedStatus }
+              : item,
+          ),
+        );
+
+        setNotice("Android booking status updated.");
+        await refreshAndroidBookings();
+      }
+
       setSelectedBooking((current) =>
-        current ? { ...current, status: updatedStatus } : current,
+        current?.key === booking.key
+          ? { ...current, status: statusDraft }
+          : current,
       );
-      setNotice("Android booking status updated.");
-      await refreshAndroidBookings();
     } catch (error) {
       setOperationError(
         error instanceof Error ? error.message : "Could not update booking status.",
@@ -321,7 +367,6 @@ export default function AdminBookingsManagement({
       setIsSavingStatus(false);
     }
   }
-
   const isLoading = websiteLoading || androidLoading;
 
   return (
@@ -531,70 +576,68 @@ export default function AdminBookingsManagement({
               <p>{selectedBooking.details ?? "No additional details provided."}</p>
             </div>
 
-            {selectedBooking.source === "Android App" && (() => {
-              const whatsAppUrl = buildWhatsAppBookingUrl(selectedBooking);
-              return (
-                <>
-                  <div className="booking-details__contact">
-                    {whatsAppUrl ? (
-                      <a
-                        href={whatsAppUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="booking-management__button booking-management__button--whatsapp"
-                      >
-                        Contact on WhatsApp
-                      </a>
-                    ) : (
-                      <button
-                        type="button"
-                        className="booking-management__button"
-                        disabled
-                        title="This booking has no valid phone number for WhatsApp."
-                      >
-                        Contact on WhatsApp (Invalid phone)
-                      </button>
-                    )}
-                  </div>
+          {selectedBooking.source === "Android App" && (() => {
+           const whatsAppUrl = buildWhatsAppBookingUrl(selectedBooking);
+            return (
+             <div className="booking-details__contact">
+              {whatsAppUrl ? (
+              <a
+               href={whatsAppUrl}
+               target="_blank"
+               rel="noopener noreferrer"
+               className="booking-management__button booking-management__button--whatsapp"
+               >
+                Contact on WhatsApp
+               </a>
+              ) : (
+             <button
+             type="button"
+             className="booking-management__button"
+             disabled
+             title="This booking has no valid phone number for WhatsApp."
+            >
+            Contact on WhatsApp (Invalid phone)
+          </button>
+         )}
+      </div>
+    );
+  })()}
 
-                  <div className="booking-details__status-edit">
-                    <label>
-                      Update status
-                      <select
-                        value={statusDraft}
-                        onChange={(event) => {
-                          const status = BOOKING_STATUSES.find(
-                            (candidate) => candidate === event.target.value,
-                          );
-                          if (status) {
-                            setStatusDraft(status);
-                          }
-                        }}
-                        disabled={isSavingStatus}
-                      >
-                        {BOOKING_STATUSES.map((status) => (
-                          <option key={status} value={status}>
-                            {status}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <button
-                      type="button"
-                      className="booking-management__button booking-management__button--primary"
-                      onClick={() => void saveBookingStatus()}
-                      disabled={
-                        isSavingStatus || statusDraft === selectedBooking.status
-                      }
-                    >
-                      {isSavingStatus ? "Saving…" : "Save status"}
-                    </button>
-                  </div>
-                </>
-              );
-            })()}
-          </section>
-        </div>
+  <div className="booking-details__status-edit">
+    <label>
+      Update status
+       <select
+        value={statusDraft}
+         onChange={(event) => {
+          const status = BOOKING_STATUSES.find(
+           (candidate) => candidate === event.target.value,
+          );
+          if (status) {
+           setStatusDraft(status);
+          }
+         }}
+       disabled={isSavingStatus}
+      >
+       {BOOKING_STATUSES.map((status) => (
+         <option key={status} value={status}>
+           {status.charAt(0).toUpperCase() + status.slice(1)}
+         </option>
+        ))}
+      </select>
+    </label>
+   <button
+     type="button"
+     className="booking-management__button booking-management__button--primary"
+     onClick={() => void saveBookingStatus()}
+     disabled={
+       isSavingStatus || statusDraft === selectedBooking.status
+     }
+   >
+     {isSavingStatus ? "Saving…" : "Save status"}
+    </button>
+  </div>
+     </section>
+       </div>
       )}
     </section>
   );

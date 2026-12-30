@@ -265,6 +265,26 @@ export interface AdminUserAccount {
   last_login: string | null;
 }
 
+export interface AdminUserActivitySession {
+  session_id: string;
+  started_at: string;
+  last_heartbeat_at: string;
+  ended_at: string | null;
+  end_reason: string;
+  duration_seconds: number;
+}
+
+export interface AdminUserActivity {
+  user_id: number;
+  email: string;
+  is_online: boolean;
+  last_active: string | null;
+  last_offline: string | null;
+  total_sessions: number;
+  total_time_seconds: number;
+  sessions: AdminUserActivitySession[];
+}
+
 export interface AdminUserListPage {
   count: number;
   next: string | null;
@@ -1006,6 +1026,48 @@ function parseAdminUserAccount(value: unknown): AdminUserAccount {
   };
 }
 
+function parseAdminUserActivity(value: unknown): AdminUserActivity {
+  const activity = requireRecord(value, "admin user activity");
+
+  if (
+    typeof activity.user_id !== "number" ||
+    typeof activity.is_online !== "boolean" ||
+    !Array.isArray(activity.sessions)
+  ) {
+    throw new Error("The API returned invalid user activity data.");
+  }
+
+  return {
+    user_id: activity.user_id,
+    email: requireString(activity, "email"),
+    is_online: activity.is_online,
+    last_active: requireNullableString(activity, "last_active"),
+    last_offline: requireNullableString(activity, "last_offline"),
+    total_sessions: requireCount(activity, "total_sessions"),
+    total_time_seconds: requireCount(activity, "total_time_seconds"),
+    sessions: activity.sessions.map((item) => {
+      const session = requireRecord(item, "user activity session");
+
+      if (
+        typeof session.duration_seconds !== "number" ||
+        !Number.isInteger(session.duration_seconds) ||
+        session.duration_seconds < 0
+      ) {
+        throw new Error("The API returned invalid session duration.");
+      }
+
+      return {
+        session_id: requireString(session, "session_id"),
+        started_at: requireString(session, "started_at"),
+        last_heartbeat_at: requireString(session, "last_heartbeat_at"),
+        ended_at: requireNullableString(session, "ended_at"),
+        end_reason: requireString(session, "end_reason"),
+        duration_seconds: session.duration_seconds,
+      };
+    }),
+  };
+}
+
 function parseAdminUserListPage(value: unknown): AdminUserListPage {
   if (Array.isArray(value)) {
     const results = value.map(parseAdminUserAccount);
@@ -1636,6 +1698,37 @@ export async function updateAdminBookingStatus(
   return response.status;
 }
 
+export async function updateAdminWebsiteBookingStatus(
+  id: number,
+  status: AdminBookingStatus,
+): Promise<AdminBookingStatus> {
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    throw new Error("Invalid website booking ID.");
+  }
+
+  const response = requireRecord(
+    await adminApiRequest(`/admin/website-bookings/${id}/`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    }),
+    "website booking status",
+  );
+
+  if (
+    typeof response.id !== "number" ||
+    response.id !== id ||
+    (response.status !== "pending" &&
+      response.status !== "confirmed" &&
+      response.status !== "cancelled" &&
+      response.status !== "completed")
+  ) {
+    throw new Error("The API returned an invalid website booking status response.");
+  }
+
+  return response.status;
+}
+
 export async function getAdminMessages(): Promise<AdminMessage[]> {
   return parseAdminMessages(
     await adminApiRequest("/admin/messages/", { method: "GET" }),
@@ -1830,6 +1923,16 @@ export async function getAdminUsers(
 export async function getAdminUser(id: number): Promise<AdminUserAccount> {
   return parseAdminUserAccount(
     await adminApiRequest(`/admin/users/${id}/`, { method: "GET" }),
+  );
+}
+
+export async function getAdminUserActivity(
+  id: number,
+): Promise<AdminUserActivity> {
+  return parseAdminUserActivity(
+    await adminApiRequest(`/admin/users/${id}/activity/`, {
+      method: "GET",
+    }),
   );
 }
 

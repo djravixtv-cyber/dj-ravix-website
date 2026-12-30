@@ -63,7 +63,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function formatNumber(value: number | null | undefined): string {
   if (typeof value !== "number" || !Number.isFinite(value)) {
-    return "—";
+    return "â€”";
   }
   return value.toLocaleString();
 }
@@ -252,9 +252,10 @@ export default function AdminAnalyticsOverview({
       .slice(0, 5);
   }, [dashboardStats?.latest_messages, messages]);
 
+  const serverRecentActivity = dashboardStats?.recent_activity;
   const recentActivity = useMemo<ActivityEntry[]>(() => {
-    if (dashboardStats?.recent_activity) {
-      return dashboardStats.recent_activity.slice(0, 6).map((item) => ({
+    if (serverRecentActivity) {
+      return serverRecentActivity.slice(0, 6).map((item) => ({
         id: item.id,
         type: item.type,
         title: item.title,
@@ -268,8 +269,8 @@ export default function AdminAnalyticsOverview({
       items.push({
         id: `app-booking-${booking.id}`,
         type: "App Booking",
-        title: `${booking.name} · ${booking.event_type}`,
-        description: `Status: ${booking.status} · ${booking.location}`,
+        title: `${booking.name} Â· ${booking.event_type}`,
+        description: `Status: ${booking.status} Â· ${booking.location}`,
         createdAt: booking.created_at,
       });
     }
@@ -295,7 +296,7 @@ export default function AdminAnalyticsOverview({
       items.push({
         id: `web-booking-${id}`,
         type: "Website Booking",
-        title: `${name} · ${eventType}`,
+        title: `${name} Â· ${eventType}`,
         description:
           typeof raw.email === "string" && raw.email.trim()
             ? raw.email.trim()
@@ -321,7 +322,7 @@ export default function AdminAnalyticsOverview({
         return timeB - timeA;
       })
       .slice(0, 6);
-  }, [appBookings, dashboardStats?.recent_activity, messages, websiteBookings]);
+  }, [appBookings, serverRecentActivity, messages, websiteBookings]);
 
   const subscriberBars = useMemo(() => {
     if (!dashboardStats) {
@@ -403,7 +404,7 @@ export default function AdminAnalyticsOverview({
       : dashboardStats
         ? "Operational"
         : isLoadingStats
-          ? "Checking…"
+          ? "Checkingâ€¦"
           : "Unknown");
   const dbStatusText =
     dashboardStats?.system_health?.database ?? "Not reported by API";
@@ -432,13 +433,13 @@ export default function AdminAnalyticsOverview({
           disabled={isAnyRefreshing}
         >
           <RefreshCw size={15} aria-hidden />
-          <span>{isAnyRefreshing ? "Refreshing…" : "Refresh dashboard"}</span>
+          <span>{isAnyRefreshing ? "Refreshingâ€¦" : "Refresh dashboard"}</span>
         </button>
       </div>
 
       {isLoadingStats && !dashboardStats && (
         <p className="admin-status" role="status">
-          Loading dashboard statistics…
+          Loading dashboard statisticsâ€¦
         </p>
       )}
 
@@ -472,7 +473,7 @@ export default function AdminAnalyticsOverview({
               </div>
               <h3>{formatNumber(dashboardStats?.mixes.total)}</h3>
               <p>
-                Published: {formatNumber(dashboardStats?.mixes.published)} ·
+                Published: {formatNumber(dashboardStats?.mixes.published)} Â·
                 Drafts: {formatNumber(dashboardStats?.mixes.drafts)}
               </p>
               {dashboardStats && (
@@ -501,7 +502,7 @@ export default function AdminAnalyticsOverview({
               </div>
               <h3>{formatNumber(bookingSummary.total)}</h3>
               <p>
-                Website: {formatNumber(bookingSummary.websiteTotal)} · App:{" "}
+                Website: {formatNumber(bookingSummary.websiteTotal)} Â· App:{" "}
                 {formatNumber(bookingSummary.appTotal)}
               </p>
               <div className="analytics-badges">
@@ -524,8 +525,8 @@ export default function AdminAnalyticsOverview({
               </div>
               <h3>{formatNumber(dashboardStats?.subscribers.total)}</h3>
               <p>
-                Today: +{formatNumber(dashboardStats?.subscribers.today)} · 7d: +
-                {formatNumber(dashboardStats?.subscribers.last_7_days)} · 30d: +
+                Today: +{formatNumber(dashboardStats?.subscribers.today)} Â· 7d: +
+                {formatNumber(dashboardStats?.subscribers.last_7_days)} Â· 30d: +
                 {formatNumber(dashboardStats?.subscribers.last_30_days)}
               </p>
             </article>
@@ -537,7 +538,7 @@ export default function AdminAnalyticsOverview({
               </div>
               <h3>{formatNumber(dashboardStats?.traffic.unique_visitors)}</h3>
               <p>
-                Page views: {formatNumber(dashboardStats?.traffic.page_views)} ·
+                Page views: {formatNumber(dashboardStats?.traffic.page_views)} Â·
                 Last 7d:{" "}
                 {formatNumber(dashboardStats?.traffic.unique_visitors_last_7_days)}
               </p>
@@ -586,12 +587,12 @@ export default function AdminAnalyticsOverview({
                 />
               </div>
               <h3>
-                {formatNumber(dashboardStats?.events.total)} events ·{" "}
+                {formatNumber(dashboardStats?.events.total)} events Â·{" "}
                 {formatNumber(dashboardStats?.suggestions.total)} suggestions
               </h3>
               <p>
                 Events: {formatNumber(dashboardStats?.events.published)} pub /{" "}
-                {formatNumber(dashboardStats?.events.drafts)} draft ·
+                {formatNumber(dashboardStats?.events.drafts)} draft Â·
                 Suggestions: {formatNumber(dashboardStats?.suggestions.new)} new
                 / {formatNumber(dashboardStats?.suggestions.reviewed)} reviewed
               </p>
@@ -774,7 +775,7 @@ export default function AdminAnalyticsOverview({
                 <Activity size={18} className="admin-card__icon" aria-hidden />
               </div>
               {isLoadingDetails && recentActivity.length === 0 ? (
-                <p className="analytics-empty">Loading recent activity…</p>
+                <p className="analytics-empty">Loading recent activityâ€¦</p>
               ) : recentActivity.length === 0 ? (
                 <p className="analytics-empty">No recent activity yet.</p>
               ) : (
@@ -820,7 +821,7 @@ export default function AdminAnalyticsOverview({
                 </button>
               </div>
               {isLoadingDetails && latestMessages.length === 0 ? (
-                <p className="analytics-empty">Loading latest messages…</p>
+                <p className="analytics-empty">Loading latest messagesâ€¦</p>
               ) : messagesError && latestMessages.length === 0 ? (
                 <p className="analytics-error-inline" role="alert">
                   Could not load customer messages: {messagesError}
@@ -833,7 +834,7 @@ export default function AdminAnalyticsOverview({
                     <li key={msg.id} className="analytics-feed__item">
                       <div className="analytics-feed__top">
                         <span className="analytics-feed__type">
-                          {msg.sender_name} · {msg.status}
+                          {msg.sender_name} Â· {msg.status}
                         </span>
                         <time className="analytics-feed__time">
                           {formatDateTime(msg.created_at)}
