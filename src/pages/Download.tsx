@@ -2,7 +2,7 @@ import { useState } from "react";
 import "./Download.css";
 
 const DOWNLOAD_URL =
-  "https://expo.dev/artifacts/eas/sc2ydUUFMq-ZhUMS4h0OdDRt-WALapcWuYSARLLpI1k.apk";
+  "https://expo.dev/artifacts/eas/qDfLLdUCHXSnSOybB_0f3sJI-Lymwq9rWJy0vvxYLZM.apk";
 
 const SHARE_URL = "https://dj-ravix-website.vercel.app/download";
 
