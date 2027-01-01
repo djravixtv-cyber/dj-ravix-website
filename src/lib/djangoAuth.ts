@@ -263,6 +263,7 @@ export interface AdminUserAccount {
   is_staff: boolean;
   date_joined: string;
   last_login: string | null;
+  is_online: boolean;
 }
 
 export interface AdminUserActivitySession {
@@ -1023,6 +1024,7 @@ function parseAdminUserAccount(value: unknown): AdminUserAccount {
     is_staff: user.is_staff,
     date_joined: requireString(user, "date_joined"),
     last_login: requireNullableString(user, "last_login"),
+    is_online: typeof user.is_online === "boolean" ? user.is_online : false,
   };
 }
 

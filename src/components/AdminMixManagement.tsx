@@ -53,6 +53,7 @@ export default function AdminMixManagement({
 }: AdminMixManagementProps = {}) {
   const [mixes, setMixes] = useState<AdminMix[]>([]);
   const [search, setSearch] = useState("");
+  const [mixStatusFilter, setMixStatusFilter] = useState<"all" | "draft" | "published">("all");
   const [isLoading, setIsLoading] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
   const [operationError, setOperationError] = useState<string | null>(null);
@@ -85,16 +86,13 @@ export default function AdminMixManagement({
 
   const filteredMixes = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
-    if (!query) {
-      return mixes;
-    }
-    return mixes.filter((mix) =>
-      [mix.title, mix.category, mix.description ?? "", mix.status, String(mix.id)]
-        .join(" ")
-        .toLocaleLowerCase()
-        .includes(query),
-    );
-  }, [mixes, search]);
+    return mixes.filter((mix) => {
+      const matchesStatus = mixStatusFilter === "all" || mix.status === mixStatusFilter;
+      const matchesSearch = !query || [mix.title, mix.category, mix.description ?? "", mix.status, String(mix.id)]
+        .join(" ").toLocaleLowerCase().includes(query);
+      return matchesStatus && matchesSearch;
+    });
+  }, [mixes, search, mixStatusFilter]);
 
   function openCreateForm() {
     setEditingMix(null);
@@ -421,6 +419,17 @@ export default function AdminMixManagement({
         </form>
       )}
 
+      <div className="mix-management__filters" aria-label="Filter mixes by status">
+        {(["all", "draft", "published"] as const).map((status) => (
+          <button key={status} type="button"
+            className={`mix-management__filter${mixStatusFilter === status ? " mix-management__filter--active" : ""}`}
+            aria-pressed={mixStatusFilter === status}
+            onClick={() => setMixStatusFilter(status)}>
+            {status === "all" ? "All" : status === "draft" ? "Drafts" : "Published"}
+            <span>{status === "all" ? mixes.length : mixes.filter((mix) => mix.status === status).length}</span>
+          </button>
+        ))}
+      </div>
       <label className="mix-management__search">
         Search mixes
         <input

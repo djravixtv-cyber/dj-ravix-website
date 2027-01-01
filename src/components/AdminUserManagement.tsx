@@ -369,6 +369,7 @@ const [activityError, setActivityError] = useState<string | null>(null);
               <th scope="col">Email</th>
               <th scope="col">Registered</th>
               <th scope="col">Status</th>
+              <th scope="col">App Status</th>
               <th scope="col">Role</th>
               <th scope="col">Actions</th>
             </tr>
@@ -401,6 +402,17 @@ const [activityError, setActivityError] = useState<string | null>(null);
                       }`}
                     >
                       {account.is_active ? "Active" : "Inactive"}
+                    </span>
+                  </td>
+                  <td data-label="App Status">
+                    <span
+                      className={`user-management__badge ${
+                        account.is_online
+                          ? "user-management__badge--active"
+                          : "user-management__badge--inactive"
+                      }`}
+                    >
+                      {account.is_online ? "Online" : "Offline"}
                     </span>
                   </td>
                   <td data-label="Role">
@@ -447,7 +459,7 @@ const [activityError, setActivityError] = useState<string | null>(null);
             })}
             {!isLoading && !listError && users.length === 0 && (
               <tr>
-                <td colSpan={6} className="user-management__empty">
+                <td colSpan={7} className="user-management__empty">
                   No users match the current search and filters.
                 </td>
               </tr>
